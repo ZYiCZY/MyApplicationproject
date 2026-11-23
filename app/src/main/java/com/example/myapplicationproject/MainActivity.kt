@@ -15,9 +15,15 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
+import com.example.myapplicationproject.db.DatabaseHelper
+import com.example.myapplicationproject.receiver.ReminderReceiver
+import com.example.myapplicationproject.utils.TripScheduler
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 // 【準時出門助手】主 Activity - 承載三大主分頁 (今天、紀錄、設定)
 class MainActivity : AppCompatActivity() {
@@ -38,6 +44,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+        ReminderReceiver.createNotificationChannels(this)
+
+        // 啟動時自動讀取 DB 並重新排程
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val dbHelper = DatabaseHelper(this@MainActivity)
+                val trips = dbHelper.getTrips()
+                if (trips.isNotEmpty()) {
+                    TripScheduler.scheduleTripReminders(this@MainActivity, trips.first())
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())

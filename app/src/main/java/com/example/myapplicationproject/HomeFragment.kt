@@ -1,8 +1,11 @@
 package com.example.myapplicationproject
 
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +22,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.example.myapplicationproject.db.DatabaseHelper
@@ -52,6 +56,28 @@ class HomeFragment : Fragment() {
     private var logParkedTime: Long? = null
     private var logArrivedTime: Long? = null
 
+    // View 引用
+    private lateinit var tvMeetingName: TextView
+    private lateinit var tvMeetingLocation: TextView
+    private lateinit var tvPersonalizedLabel: TextView
+    private lateinit var tvPrepTime: TextView
+    private lateinit var tvLeaveTime: TextView
+    private lateinit var tvEstimatedArrival: TextView
+    private lateinit var tvCountdownToDeparture: TextView
+    private lateinit var tvLastActualDuration: TextView
+    private lateinit var tvTimeBreakdown: TextView
+
+    // 【動態註冊】TimeTickReceiver
+    // 接收廣播：Intent.ACTION_TIME_TICK (每分鐘觸發)
+    // 用途：在 onResume 時註冊，onPause 時 unregisterReceiver。每分鐘自動刷新畫面上的起身時間、出門時間與距離出門倒數時間 (期末報告使用)
+    private val timeTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_TIME_TICK) {
+                refreshTripDisplay()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -73,14 +99,15 @@ class HomeFragment : Fragment() {
         val etMustBringItems = view.findViewById<EditText>(R.id.etMustBringItems)
         val btnSaveTrip = view.findViewById<Button>(R.id.btnSaveTrip)
 
-        val tvMeetingName = view.findViewById<TextView>(R.id.tvMeetingName)
-        val tvMeetingLocation = view.findViewById<TextView>(R.id.tvMeetingLocation)
-        val tvPersonalizedLabel = view.findViewById<TextView>(R.id.tvPersonalizedLabel)
-        val tvPrepTime = view.findViewById<TextView>(R.id.tvPrepTime)
-        val tvLeaveTime = view.findViewById<TextView>(R.id.tvLeaveTime)
-        val tvEstimatedArrival = view.findViewById<TextView>(R.id.tvEstimatedArrival)
-        val tvLastActualDuration = view.findViewById<TextView>(R.id.tvLastActualDuration)
-        val tvTimeBreakdown = view.findViewById<TextView>(R.id.tvTimeBreakdown)
+        tvMeetingName = view.findViewById(R.id.tvMeetingName)
+        tvMeetingLocation = view.findViewById(R.id.tvMeetingLocation)
+        tvPersonalizedLabel = view.findViewById(R.id.tvPersonalizedLabel)
+        tvPrepTime = view.findViewById(R.id.tvPrepTime)
+        tvLeaveTime = view.findViewById(R.id.tvLeaveTime)
+        tvEstimatedArrival = view.findViewById(R.id.tvEstimatedArrival)
+        tvCountdownToDeparture = view.findViewById(R.id.tvCountdownToDeparture)
+        tvLastActualDuration = view.findViewById(R.id.tvLastActualDuration)
+        tvTimeBreakdown = view.findViewById(R.id.tvTimeBreakdown)
 
         val cbItem1 = view.findViewById<CheckBox>(R.id.cbItem1)
         val cbItem2 = view.findViewById<CheckBox>(R.id.cbItem2)
@@ -122,9 +149,7 @@ class HomeFragment : Fragment() {
         // 載入資料庫現有行程
         loadTripData(
             etDestinationName, tvSelectedArrivalTime, etTravelMins, spinnerTransportMode,
-            etMustBringItems, tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
-            tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown,
-            cbItem1, cbItem2, cbItem3, switchRainyDay
+            etMustBringItems, cbItem1, cbItem2, cbItem3, switchRainyDay
         )
 
         // 儲存 / 更新單一行程 (M1 + M5 + 排程)
@@ -189,10 +214,7 @@ class HomeFragment : Fragment() {
                     updateMustBringCheckBoxes(formattedMustBring, cbItem1, cbItem2, cbItem3)
 
                     // 更新 UI 時間與中位數標記
-                    updateTripDisplay(
-                        tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
-                        tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
-                    )
+                    refreshTripDisplay()
 
                     // 檢查精確鬧鐘權限
                     if (!TripScheduler.canScheduleExactAlarms(requireContext())) {
@@ -211,10 +233,7 @@ class HomeFragment : Fragment() {
                 currentTrip = newTrip
                 dbHelper.updateTripRainyMode(trip.id, isChecked)
 
-                updateTripDisplay(
-                    tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
-                    tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
-                )
+                refreshTripDisplay()
 
                 // 重新更新提醒時間
                 TripScheduler.scheduleTripReminders(requireContext(), newTrip)
@@ -224,7 +243,7 @@ class HomeFragment : Fragment() {
             }
         }
 
-        // 2. 4階段實際耗時打卡紀錄 (嚴格驗證，不可造假)
+        // 2. 4階段實際耗時打卡紀錄
         btnStep1Prep.setOnClickListener {
             if (currentTrip == null) {
                 Toast.makeText(requireContext(), "請先設定行程才能打卡！", Toast.LENGTH_SHORT).show()
@@ -341,10 +360,7 @@ class HomeFragment : Fragment() {
             resetCheckInButtons(btnStep1Prep, btnStep2Leave, btnStep3Park, btnStep4Arrive)
 
             // 更新 UI 顯示
-            updateTripDisplay(
-                tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
-                tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
-            )
+            refreshTripDisplay()
         }
 
         // 3. 預計抵達訊息分享
@@ -376,6 +392,32 @@ class HomeFragment : Fragment() {
                 Toast.makeText(requireContext(), "請先設定行程", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val filter = IntentFilter(Intent.ACTION_TIME_TICK)
+        ContextCompat.registerReceiver(
+            requireContext(),
+            timeTickReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        refreshTripDisplay()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try {
+            requireContext().unregisterReceiver(timeTickReceiver)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun refreshTripDisplay() {
+        if (!::tvMeetingName.isInitialized) return
+        updateTripDisplay()
     }
 
     private fun showExactAlarmPermissionDialog() {
@@ -454,7 +496,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun calculateNextOccurrenceMillis(hour: Int, minute: Int): Long {
-        val tz = TimeZone.getTimeZone("Asia/Taipei")
+        val tz = TimeZone.getDefault()
         val now = Calendar.getInstance(tz)
         val target = Calendar.getInstance(tz).apply {
             set(Calendar.HOUR_OF_DAY, hour)
@@ -474,14 +516,6 @@ class HomeFragment : Fragment() {
         etTravelMins: EditText,
         spinnerTransportMode: Spinner,
         etMustBringItems: EditText,
-        tvMeetingName: TextView,
-        tvMeetingLocation: TextView,
-        tvPersonalizedLabel: TextView,
-        tvPrepTime: TextView,
-        tvLeaveTime: TextView,
-        tvEstimatedArrival: TextView,
-        tvLastActualDuration: TextView,
-        tvTimeBreakdown: TextView,
         cbItem1: CheckBox,
         cbItem2: CheckBox,
         cbItem3: CheckBox,
@@ -496,7 +530,7 @@ class HomeFragment : Fragment() {
             etTravelMins.setText(trip.travelMins.toString())
             etMustBringItems.setText(trip.mustBringItems)
 
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei")).apply {
+            val cal = Calendar.getInstance(TimeZone.getDefault()).apply {
                 timeInMillis = trip.arrivalDeadline
             }
             selectedHour = cal.get(Calendar.HOUR_OF_DAY)
@@ -511,10 +545,7 @@ class HomeFragment : Fragment() {
 
             updateMustBringCheckBoxes(trip.mustBringItems, cbItem1, cbItem2, cbItem3)
 
-            updateTripDisplay(
-                tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
-                tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
-            )
+            refreshTripDisplay()
         } else {
             currentTrip = null
             tvMeetingName.text = "尚無行程"
@@ -522,6 +553,7 @@ class HomeFragment : Fragment() {
             tvPrepTime.text = "起身時間: --:--"
             tvLeaveTime.text = "出門時間: --:--"
             tvEstimatedArrival.text = "預估抵達時間: --:--"
+            tvCountdownToDeparture.text = "距離出門還有 -- 分鐘"
             tvTimeBreakdown.text = "時間拆解: 尚無資料"
             tvPersonalizedLabel.visibility = View.GONE
             tvLastActualDuration.visibility = View.GONE
@@ -531,16 +563,7 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun updateTripDisplay(
-        tvMeetingName: TextView,
-        tvMeetingLocation: TextView,
-        tvPersonalizedLabel: TextView,
-        tvPrepTime: TextView,
-        tvLeaveTime: TextView,
-        tvEstimatedArrival: TextView,
-        tvLastActualDuration: TextView,
-        tvTimeBreakdown: TextView
-    ) {
+    private fun updateTripDisplay() {
         val trip = currentTrip ?: return
 
         // 限定僅計算目前行程 (trip.id) 的完整紀錄
@@ -565,21 +588,58 @@ class HomeFragment : Fragment() {
             tvPersonalizedLabel.visibility = View.GONE
         }
 
-        val calc = TimeCalculator.getEffectiveTripTimes(trip, tripLogs)
+        // 使用 TripScheduler.getNextTripTimes 統一下一次行程資訊
+        val now = System.currentTimeMillis()
+        val nextTimes = TripScheduler.getNextTripTimes(trip, tripLogs, now)
+        val calc = nextTimes.calcResult
 
         val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val dateTimeFormat = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault())
+
+        val tz = TimeZone.getDefault()
+        val calNow = Calendar.getInstance(tz).apply { timeInMillis = now }
+        val calDep = Calendar.getInstance(tz).apply { timeInMillis = calc.latestDepartureTime }
+
+        val isSameDay = (calNow.get(Calendar.YEAR) == calDep.get(Calendar.YEAR) &&
+                calNow.get(Calendar.DAY_OF_YEAR) == calDep.get(Calendar.DAY_OF_YEAR))
+
+        val prepText = if (isSameDay) timeFormat.format(Date(calc.startPrepTime)) else dateTimeFormat.format(Date(calc.startPrepTime))
+        val depText = if (isSameDay) timeFormat.format(Date(calc.latestDepartureTime)) else dateTimeFormat.format(Date(calc.latestDepartureTime))
+        val arrText = if (isSameDay) timeFormat.format(Date(calc.estimatedArrivalAtDestination)) else dateTimeFormat.format(Date(calc.estimatedArrivalAtDestination))
+        val deadlineText = if (isSameDay) timeFormat.format(Date(nextTimes.targetArrivalMillis)) else dateTimeFormat.format(Date(nextTimes.targetArrivalMillis))
 
         tvMeetingName.text = trip.destinationName
         tvMeetingLocation.text = String.format(
             Locale.getDefault(),
             "目的地: %s (抵達期限: %s)",
             trip.destinationName,
-            timeFormat.format(Date(trip.arrivalDeadline))
+            deadlineText
         )
 
-        tvPrepTime.text = String.format(Locale.getDefault(), "起身時間: %s", timeFormat.format(Date(calc.startPrepTime)))
-        tvLeaveTime.text = String.format(Locale.getDefault(), "出門時間: %s", timeFormat.format(Date(calc.latestDepartureTime)))
-        tvEstimatedArrival.text = String.format(Locale.getDefault(), "預估抵達時間: %s", timeFormat.format(Date(calc.estimatedArrivalAtDestination)))
+        tvPrepTime.text = String.format(Locale.getDefault(), "起身時間: %s", prepText)
+        tvLeaveTime.text = String.format(Locale.getDefault(), "出門時間: %s", depText)
+        tvEstimatedArrival.text = String.format(Locale.getDefault(), "預估抵達時間: %s", arrText)
+
+        // 倒數呈現邏輯
+        if (nextTimes.isBetweenDepartureAndArrival) {
+            tvCountdownToDeparture.text = "已過出門時間"
+            tvCountdownToDeparture.setTextColor(Color.parseColor("#757575"))
+        } else {
+            val diffMins = ((calc.latestDepartureTime - now) / (60 * 1000L)).toInt()
+            if (diffMins > 0) {
+                if (diffMins >= 60) {
+                    val hours = diffMins / 60
+                    val mins = diffMins % 60
+                    tvCountdownToDeparture.text = String.format(Locale.getDefault(), "距離出門還有 %d 小時 %d 分鐘", hours, mins)
+                } else {
+                    tvCountdownToDeparture.text = String.format(Locale.getDefault(), "距離出門還有 %d 分鐘", diffMins)
+                }
+                tvCountdownToDeparture.setTextColor(Color.parseColor("#D81B60"))
+            } else {
+                tvCountdownToDeparture.text = "已過出門時間"
+                tvCountdownToDeparture.setTextColor(Color.parseColor("#757575"))
+            }
+        }
 
         val rainExtra = if (trip.isRainyDay) " + 雨天${trip.rainBufferMins}m" else ""
         tvTimeBreakdown.text = String.format(

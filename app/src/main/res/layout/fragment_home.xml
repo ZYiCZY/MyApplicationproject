@@ -185,6 +185,16 @@
                 android:layout_marginTop="6dp" />
 
             <TextView
+                android:id="@+id/tvCountdownToDeparture"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="距離出門還有 -- 分鐘"
+                android:textSize="15sp"
+                android:textColor="#D81B60"
+                android:textStyle="bold"
+                android:layout_marginTop="6dp" />
+
+            <TextView
                 android:id="@+id/tvLastActualDuration"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
