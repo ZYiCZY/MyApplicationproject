@@ -1,6 +1,16 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.MyApplicationproject" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/wake_primary</item>
+        <item name="colorOnPrimary">@color/wake_on_primary</item>
+        <item name="colorSecondary">@color/wake_primary</item>
+        <item name="colorSecondaryContainer">@color/wake_surface</item>
+        <item name="colorOnSecondaryContainer">@color/wake_ink</item>
+        <item name="colorSurfaceContainer">@color/wake_background</item>
+        <item name="colorSurface">@color/wake_background</item>
+        <item name="colorOnSurface">@color/wake_ink</item>
+        <item name="android:colorBackground">@color/wake_background</item>
+        <item name="android:windowLightStatusBar">false</item>
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
     </style>

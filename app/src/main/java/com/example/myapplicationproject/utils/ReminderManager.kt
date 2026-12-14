@@ -15,9 +15,7 @@ object ReminderManager {
         title: String,
         message: String,
         triggerTime: Long,
-        requestCode: Int,
-        isSnooze: Boolean = false,
-        isTest: Boolean = false
+        requestCode: Int
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -25,9 +23,6 @@ object ReminderManager {
             putExtra("EXTRA_TRIP_ID", tripId)
             putExtra("EXTRA_TITLE", title)
             putExtra("EXTRA_MESSAGE", message)
-            putExtra("EXTRA_REQUEST_CODE", requestCode)
-            putExtra("EXTRA_IS_SNOOZE", isSnooze)
-            putExtra("EXTRA_IS_TEST", isTest)
         }
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

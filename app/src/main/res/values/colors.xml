@@ -2,4 +2,14 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="wake_primary">#A23F1D</color>
+    <color name="wake_on_primary">#FFFFFF</color>
+    <color name="wake_background">#FFFAF3</color>
+    <color name="wake_surface">#F9E8D6</color>
+    <color name="wake_ink">#33251E</color>
+    <color name="wake_muted">#736156</color>
+    <color name="quiz_red">#B42027</color>
+    <color name="quiz_blue">#1555B0</color>
+    <color name="quiz_green">#216B39</color>
+    <color name="quiz_purple">#713995</color>
 </resources>

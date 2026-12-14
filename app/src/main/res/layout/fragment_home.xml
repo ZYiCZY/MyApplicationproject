@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="#F8F9FA">
+    android:background="@color/wake_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,10 +15,10 @@
             android:id="@+id/tvAppHeader"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="準時出門助手 - 當前行程"
+            android:text="今天，也一起準時"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="#1565C0" />
+            android:textColor="@color/wake_ink" />
 
         <TextView
             android:id="@+id/tvMeetingName"
@@ -27,7 +27,7 @@
             android:text="早八資管課健行"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="#333333"
+            android:textColor="@color/wake_ink"
             android:layout_marginTop="4dp" />
 
         <TextView
@@ -36,25 +36,31 @@
             android:layout_height="wrap_content"
             android:text="目的地: 嘉大蘭潭校區資管系館4樓 (抵達期限: 08:00)"
             android:textSize="14sp"
-            android:textColor="#666666"
+            android:textColor="@color/wake_ink"
             android:layout_marginTop="4dp" />
 
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/wake_soft_card" android:padding="20dp" android:layout_marginTop="24dp" android:layout_marginBottom="16dp">
+            <ImageView android:layout_width="80dp" android:layout_height="80dp" android:layout_gravity="end" android:src="@drawable/wake_clock" android:importantForAccessibility="no" />
+            <TextView style="@style/WakeSection" android:text="早安，有人等你一起出發" />
+            <TextView style="@style/WakeBody" android:text="數學暖身、記憶翻牌，讓起床成為約定的第一步。" />
+            <Button android:id="@+id/btnWakeFriend" style="@style/WakePrimary" android:text="設定起床鬧鐘・叫醒好友" />
+        </LinearLayout>
         <!-- 行程編輯/設定區塊 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#FFFFFF"
+            android:background="@color/wake_background"
             android:padding="12dp"
             android:layout_marginTop="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="快速設定行程 (M1)"
+                android:text="下一個約定"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#1565C0" />
+                android:textColor="@color/wake_ink" />
 
             <EditText
                 android:id="@+id/etDestinationName"
@@ -79,7 +85,7 @@
                     android:layout_height="wrap_content"
                     android:text="選擇抵達時間"
                     android:textSize="13sp"
-                    android:backgroundTint="#0288D1" />
+                    android:backgroundTint="@color/wake_primary" />
 
                 <TextView
                     android:id="@+id/tvSelectedArrivalTime"
@@ -89,7 +95,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:layout_marginStart="12dp"
-                    android:textColor="#333333" />
+                    android:textColor="@color/wake_ink" />
             </LinearLayout>
 
             <LinearLayout
@@ -133,7 +139,7 @@
                 android:text="儲存 / 更新行程"
                 android:textSize="14sp"
                 android:layout_marginTop="8dp"
-                android:backgroundTint="#2E7D32" />
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <!-- 倒推時間的核心卡片 -->
@@ -141,7 +147,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#E3F2FD"
+            android:background="@drawable/wake_soft_card"
             android:padding="14dp"
             android:layout_marginTop="12dp">
 
@@ -151,7 +157,7 @@
                 android:layout_height="wrap_content"
                 android:text="依你最近 N 次的實際紀錄"
                 android:textSize="12sp"
-                android:textColor="#E65100"
+                android:textColor="@color/wake_ink"
                 android:textStyle="bold"
                 android:visibility="gone"
                 android:layout_marginBottom="4dp" />
@@ -163,7 +169,7 @@
                 android:text="起身時間: 07:15"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#0D47A1" />
+                android:textColor="@color/wake_ink" />
 
             <TextView
                 android:id="@+id/tvLeaveTime"
@@ -172,7 +178,7 @@
                 android:text="出門時間: 07:35"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#C62828"
+                android:textColor="@color/wake_ink"
                 android:layout_marginTop="6dp" />
 
             <TextView
@@ -181,17 +187,7 @@
                 android:layout_height="wrap_content"
                 android:text="預估抵達時間: 07:55"
                 android:textSize="16sp"
-                android:textColor="#2E7D32"
-                android:layout_marginTop="6dp" />
-
-            <TextView
-                android:id="@+id/tvCountdownToDeparture"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="距離出門還有 -- 分鐘"
-                android:textSize="15sp"
-                android:textColor="#D81B60"
-                android:textStyle="bold"
+                android:textColor="@color/wake_ink"
                 android:layout_marginTop="6dp" />
 
             <TextView
@@ -200,7 +196,7 @@
                 android:layout_height="wrap_content"
                 android:text="上次實際花了 45 分鐘"
                 android:textSize="14sp"
-                android:textColor="#673AB7"
+                android:textColor="@color/wake_ink"
                 android:textStyle="bold"
                 android:visibility="gone"
                 android:layout_marginTop="6dp" />
@@ -211,7 +207,7 @@
                 android:layout_height="wrap_content"
                 android:text="時間拆解: 準備 20m | 路上 15m | 最後一哩 10m | 緩衝 5m"
                 android:textSize="12sp"
-                android:textColor="#555555"
+                android:textColor="@color/wake_ink"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
 
@@ -220,17 +216,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#FFFFFF"
+            android:background="@color/wake_background"
             android:padding="12dp"
             android:layout_marginTop="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="前一晚必帶物品清單 (最多3項)"
+                android:text="出門前，帶上這些"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#E65100" />
+                android:textColor="@color/wake_ink" />
 
             <CheckBox
                 android:id="@+id/cbItem1"
@@ -260,7 +256,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#FFFFFF"
+            android:background="@color/wake_background"
             android:padding="12dp"
             android:layout_marginTop="12dp">
 
@@ -284,7 +280,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="實際耗時打卡紀錄 (記錄準備/交通/停車各階段)"
+            android:text="一步一步，準時抵達"
             android:textSize="15sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
@@ -302,7 +298,7 @@
                 android:layout_weight="1"
                 android:text="1. 開始準備"
                 android:textSize="12sp"
-                android:backgroundTint="#0288D1" />
+                android:backgroundTint="@color/wake_primary" />
 
             <Button
                 android:id="@+id/btnStep2Leave"
@@ -312,7 +308,7 @@
                 android:text="2. 我出門了"
                 android:textSize="12sp"
                 android:layout_marginStart="4dp"
-                android:backgroundTint="#4CAF50" />
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <LinearLayout
@@ -328,7 +324,7 @@
                 android:layout_weight="1"
                 android:text="3. 已停車下車"
                 android:textSize="12sp"
-                android:backgroundTint="#FF9800" />
+                android:backgroundTint="@color/wake_primary" />
 
             <Button
                 android:id="@+id/btnStep4Arrive"
@@ -338,7 +334,7 @@
                 android:text="4. 到達目的地"
                 android:textSize="12sp"
                 android:layout_marginStart="4dp"
-                android:backgroundTint="#2E7D32" />
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <!-- 分享與設定按鈕 -->
@@ -346,9 +342,9 @@
             android:id="@+id/btnShareEta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="預估抵達訊息預覽與一鍵分享 (LINE/簡訊)"
+            android:text="分享預估抵達時間"
             android:layout_marginTop="12dp"
-            android:backgroundTint="#7B1FA2" />
+            android:backgroundTint="@color/wake_primary" />
 
         <Button
             android:id="@+id/btnRouteSetting"
@@ -357,7 +353,7 @@
             android:text="設定路線與各階段時間參數"
             android:layout_marginTop="8dp"
             android:visibility="gone"
-            android:backgroundTint="#1565C0" />
+            android:backgroundTint="@color/wake_primary" />
 
     </LinearLayout>
 </ScrollView>

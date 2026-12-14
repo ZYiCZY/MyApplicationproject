@@ -4,6 +4,7 @@
         android:id="@+id/nav_home"
         android:icon="@android:drawable/ic_menu_today"
         android:title="今天" />
+    <item android:id="@+id/nav_wake" android:icon="@drawable/ic_wake" android:title="好友叫醒" />
     <item
         android:id="@+id/nav_records"
         android:icon="@android:drawable/ic_menu_recent_history"

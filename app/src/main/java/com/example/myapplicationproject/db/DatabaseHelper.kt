@@ -9,11 +9,11 @@ import com.example.myapplicationproject.models.Trip
 import com.example.myapplicationproject.models.TripLog
 import com.example.myapplicationproject.models.User
 
-class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(context, databaseName, null, DATABASE_VERSION) {
 
     companion object {
         private const val DATABASE_NAME = "ontime.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
 
         // Table Names
         const val TABLE_USER = "User"
@@ -152,18 +152,14 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
         db.execSQL(createEventTable)
         db.execSQL(createTripTable)
         db.execSQL(createTripLogTable)
+        com.example.myapplicationproject.wake.WakeStore.schema(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS User")
-        db.execSQL("DROP TABLE IF EXISTS GroupTable")
-        db.execSQL("DROP TABLE IF EXISTS Event")
-        db.execSQL("DROP TABLE IF EXISTS EventParticipant")
-        db.execSQL("DROP TABLE IF EXISTS Penalty")
-        db.execSQL("DROP TABLE IF EXISTS Appeal")
-        db.execSQL("DROP TABLE IF EXISTS Trip")
-        db.execSQL("DROP TABLE IF EXISTS TripLog")
-        onCreate(db)
+        // Version 4 is the supplied baseline. Earlier schemas are unavailable: fail safely
+        // rather than silently destroy user data. The 4→5 migration only adds tables.
+        check(oldVersion >= 4) { "舊版資料庫格式未知，請先備份並由組員提供舊版 schema；不會清除資料。" }
+        if (oldVersion < 5) com.example.myapplicationproject.wake.WakeStore.schema(db)
     }
 
     // ==========================================

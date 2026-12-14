@@ -29,11 +29,11 @@ data class EffectiveTimeValues(
 
 /**
  * 準時出門助手 - 時間計算與個人化數據分析工具
- * 時區：TimeZone.getDefault()，支援跨午夜處理
+ * 時區：Asia/Taipei，支援跨午夜處理
  */
 object TimeCalculator {
 
-    private val timeZone = TimeZone.getDefault()
+    private val timeZone = TimeZone.getTimeZone("Asia/Taipei")
 
     /**
      * 核心時間計算公式：

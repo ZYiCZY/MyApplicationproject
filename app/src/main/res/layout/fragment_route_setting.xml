@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/wake_background"
     android:clickable="true"
     android:focusable="true"
     android:fillViewport="true">
@@ -20,14 +20,14 @@
             android:text="本次聚會路程與交通時間設定"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="#1976D2" />
+            android:textColor="@color/wake_ink" />
 
         <!-- 1. 起點與目的地區域 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#F5F5F5"
+            android:background="@color/wake_background"
             android:padding="12dp"
             android:layout_marginTop="12dp">
 
@@ -193,7 +193,7 @@
             android:layout_height="wrap_content"
             android:text="計算路程與時間"
             android:layout_marginTop="12dp"
-            android:backgroundTint="#1976D2" />
+            android:backgroundTint="@color/wake_primary" />
 
         <!-- 4. 查詢結果區域 -->
         <LinearLayout
@@ -201,7 +201,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#E3F2FD"
+            android:background="@drawable/wake_soft_card"
             android:padding="12dp"
             android:layout_marginTop="16dp">
 
@@ -212,7 +212,7 @@
                 android:text="預估路線距離 (手動估算): 8.2 公里 | 預估耗時: 20 分鐘"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#0D47A1" />
+                android:textColor="@color/wake_ink" />
 
             <TextView
                 android:id="@+id/tvResultPrepTime"
@@ -229,7 +229,7 @@
                 android:text="建議出門時間: 11:30"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#C62828"
+                android:textColor="@color/wake_ink"
                 android:layout_marginTop="4dp" />
 
             <TextView
@@ -246,7 +246,7 @@
                 android:layout_height="wrap_content"
                 android:text="資料來源: 尚未設定 Google 路線服務 (手動備用模式)"
                 android:textSize="12sp"
-                android:textColor="#555555"
+                android:textColor="@color/wake_ink"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
 
@@ -256,7 +256,7 @@
             android:layout_height="wrap_content"
             android:text="套用此路線並更新提醒排程"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#388E3C" />
+            android:backgroundTint="@color/wake_primary" />
 
     </LinearLayout>
 </ScrollView>

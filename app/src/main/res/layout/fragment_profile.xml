@@ -17,7 +17,7 @@
             android:text="個人帳號與偏好設定"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="#1976D2" />
+            android:textColor="@color/wake_ink" />
 
         <TextView
             android:id="@+id/tvNickname"
@@ -55,7 +55,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#FAFAFA"
+            android:background="@color/wake_background"
             android:padding="12dp"
             android:layout_marginTop="16dp">
 
@@ -96,7 +96,7 @@
                 android:layout_height="wrap_content"
                 android:text="儲存個人設定"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="#1976D2" />
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <!-- 系統通知與勿擾模式檢查 -->
@@ -104,7 +104,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#FFF3E0"
+            android:background="@drawable/wake_soft_card"
             android:padding="12dp"
             android:layout_marginTop="16dp">
 
@@ -114,7 +114,7 @@
                 android:text="系統提醒與勿擾模式檢查"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="#E65100" />
+                android:textColor="@color/wake_ink" />
 
             <TextView
                 android:id="@+id/tvNotificationDndStatus"
@@ -137,7 +137,7 @@
                     android:layout_weight="1"
                     android:text="測試通知與震動"
                     android:textSize="12sp"
-                    android:backgroundTint="#EF6C00" />
+                    android:backgroundTint="@color/wake_primary" />
 
                 <Button
                     android:id="@+id/btnOpenSystemSettings"
@@ -147,7 +147,7 @@
                     android:text="開啟系統設定"
                     android:textSize="12sp"
                     android:layout_marginStart="4dp"
-                    android:backgroundTint="#FB8C00" />
+                    android:backgroundTint="@color/wake_primary" />
             </LinearLayout>
 
             <Button
@@ -157,36 +157,7 @@
                 android:text="測試：1 分鐘後發送前一晚提醒"
                 android:textSize="13sp"
                 android:layout_marginTop="8dp"
-                android:backgroundTint="#D81B60" />
-
-            <Button
-                android:id="@+id/btnTestWakeUpReminder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="測試：1 分鐘後顯示現在起身畫面"
-                android:textSize="13sp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#673AB7" />
-
-            <TextView
-                android:id="@+id/tvFullScreenPermissionStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="全螢幕通知權限: 未開啟 (提醒將降級為一般通知)"
-                android:textSize="13sp"
-                android:textColor="#D32F2F"
-                android:visibility="gone"
-                android:layout_marginTop="8dp" />
-
-            <Button
-                android:id="@+id/btnOpenFullScreenSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="前往開啟全螢幕通知權限"
-                android:textSize="13sp"
-                android:visibility="gone"
-                android:layout_marginTop="4dp"
-                android:backgroundTint="#C2185B" />
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <Button
@@ -195,7 +166,7 @@
             android:layout_height="wrap_content"
             android:text="登出帳號"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#E53935" />
+            android:backgroundTint="@color/wake_primary" />
 
     </LinearLayout>
 </ScrollView>

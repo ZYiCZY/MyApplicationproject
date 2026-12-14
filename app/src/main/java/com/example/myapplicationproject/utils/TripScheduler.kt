@@ -5,23 +5,14 @@ import android.content.Context
 import android.os.Build
 import com.example.myapplicationproject.db.DatabaseHelper
 import com.example.myapplicationproject.models.Trip
-import com.example.myapplicationproject.models.TripLog
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
-
-data class NextTripTimesResult(
-    val targetArrivalMillis: Long,
-    val calcResult: CalculationResult,
-    val isBetweenDepartureAndArrival: Boolean
-)
 
 object TripScheduler {
 
     const val REQUEST_CODE_EVENING = 1001
     const val REQUEST_CODE_DEPARTURE = 1002
-    const val REQUEST_CODE_SNOOZE = 1003
-    const val REQUEST_CODE_TEST_WAKEUP = 1998
     const val REQUEST_CODE_TEST = 1999
 
     fun canScheduleExactAlarms(context: Context): Boolean {
@@ -33,15 +24,12 @@ object TripScheduler {
         }
     }
 
-    /**
-     * 共用算式：計算下一次行程的抵達時間、倒推出門/起身時間及介於出門與抵達之間的狀態
-     */
-    fun getNextTripTimes(
-        trip: Trip,
-        logs: List<TripLog>,
-        now: Long = System.currentTimeMillis()
-    ): NextTripTimesResult {
-        val tz = TimeZone.getDefault()
+    fun scheduleTripReminders(context: Context, trip: Trip) {
+        val dbHelper = DatabaseHelper(context)
+        val logs = dbHelper.getTripLogsByTripId(trip.id)
+
+        val tz = TimeZone.getTimeZone("Asia/Taipei")
+        val now = System.currentTimeMillis()
 
         val calDeadline = Calendar.getInstance(tz).apply {
             timeInMillis = trip.arrivalDeadline
@@ -49,61 +37,24 @@ object TripScheduler {
         val hour = calDeadline.get(Calendar.HOUR_OF_DAY)
         val minute = calDeadline.get(Calendar.MINUTE)
 
-        // 當日目標抵達時間
-        val todayArrivalCal = Calendar.getInstance(tz).apply {
-            timeInMillis = now
+        // 計算當天對應的抵達時間
+        val targetArrivalCal = Calendar.getInstance(tz).apply {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val todayArrivalMillis = todayArrivalCal.timeInMillis
 
-        // 當日倒推時間
-        val todayCalc = TimeCalculator.getEffectiveTripTimes(trip, logs, todayArrivalMillis)
+        // 計算當天的出門時間
+        var calc = TimeCalculator.getEffectiveTripTimes(trip, logs, targetArrivalCal.timeInMillis)
 
-        val targetArrivalCal: Calendar
-        val calc: CalculationResult
-        val isBetween: Boolean
-
-        if (now >= todayCalc.latestDepartureTime && now < todayArrivalMillis) {
-            // 現在介於今天的出門時間與今天的抵達時間之間
-            isBetween = true
-            targetArrivalCal = (todayArrivalCal.clone() as Calendar).apply {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
+        // 若當前的出門時間已過，自動換算為明天的抵達時間與出門時間
+        if (now >= calc.latestDepartureTime) {
+            targetArrivalCal.add(Calendar.DAY_OF_YEAR, 1)
             calc = TimeCalculator.getEffectiveTripTimes(trip, logs, targetArrivalCal.timeInMillis)
-        } else if (now >= todayArrivalMillis) {
-            // 今天的抵達時間已過
-            isBetween = false
-            targetArrivalCal = (todayArrivalCal.clone() as Calendar).apply {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-            calc = TimeCalculator.getEffectiveTripTimes(trip, logs, targetArrivalCal.timeInMillis)
-        } else {
-            // 今天的出門時間尚未到
-            isBetween = false
-            targetArrivalCal = todayArrivalCal
-            calc = todayCalc
         }
 
-        return NextTripTimesResult(
-            targetArrivalMillis = targetArrivalCal.timeInMillis,
-            calcResult = calc,
-            isBetweenDepartureAndArrival = isBetween
-        )
-    }
-
-    fun scheduleTripReminders(context: Context, trip: Trip) {
-        val dbHelper = DatabaseHelper(context)
-        val logs = dbHelper.getTripLogsByTripId(trip.id)
-        val now = System.currentTimeMillis()
-
-        val nextTimes = getNextTripTimes(trip, logs, now)
-        val targetArrivalCal = Calendar.getInstance(TimeZone.getDefault()).apply {
-            timeInMillis = nextTimes.targetArrivalMillis
-        }
-        val departureTime = nextTimes.calcResult.latestDepartureTime
+        val departureTime = calc.latestDepartureTime
 
         // 計算該次行程前一天的 21:00 提醒時間
         val eveningCal = (targetArrivalCal.clone() as Calendar).apply {
@@ -152,6 +103,5 @@ object TripScheduler {
     fun cancelTripReminders(context: Context) {
         ReminderManager.cancelReminder(context, REQUEST_CODE_EVENING)
         ReminderManager.cancelReminder(context, REQUEST_CODE_DEPARTURE)
-        ReminderManager.cancelReminder(context, REQUEST_CODE_SNOOZE)
     }
 }
