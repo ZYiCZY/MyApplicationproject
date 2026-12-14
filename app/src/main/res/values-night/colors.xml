@@ -1,0 +1,7 @@
+<resources>
+    <color name="wake_primary">#FFB18B</color><color name="wake_on_primary">#491B08</color>
+    <color name="wake_background">#211A16</color><color name="wake_surface">#392C23</color>
+    <color name="wake_ink">#F7E8DA</color><color name="wake_muted">#C8B6A8</color>
+    <color name="quiz_red">#FF989C</color><color name="quiz_blue">#96BFFF</color>
+    <color name="quiz_green">#91DCA6</color><color name="quiz_purple">#D5AAFF</color>
+</resources>

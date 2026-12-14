@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/wake_background" android:fillViewport="true">
+    <LinearLayout android:orientation="vertical" android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/wakeNow" style="@style/WakeClock" />
+        <TextView android:id="@+id/wakeRingTitle" style="@style/WakeTitle" />
+        <TextView android:id="@+id/wakeRingMessage" style="@style/WakeNotice" />
+        <TextView android:id="@+id/wakeProgressLabel" style="@style/WakeBody" android:accessibilityLiveRegion="polite" />
+        <ProgressBar android:id="@+id/wakeProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="12dp" android:progressTint="@color/wake_primary" android:layout_marginTop="8dp" />
+        <TextView android:id="@+id/wakePrompt" style="@style/WakeQuestion" />
+        <EditText android:id="@+id/wakeAnswer" style="@style/WakeInput" android:hint="輸入答案" android:inputType="numberSigned" android:imeOptions="actionDone" />
+        <Button android:id="@+id/wakeSubmit" style="@style/WakePrimary" android:text="送出答案" />
+        <LinearLayout android:id="@+id/wakeGame" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/wakeFeedback" style="@style/WakeBody" android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/wakeDisableColor" style="@style/WakeSecondary" android:text="不適合辨色？停用顏色挑戰" android:visibility="gone" />
+        <Button android:id="@+id/wakeEmergency" style="@style/WakeSecondary" android:text="緊急停止（記錄為未完成）" />
+        <TextView style="@style/WakeBody" android:text="最長響鈴 10 分鐘。可自由切換 App，從通知返回挑戰。系統靜音、勿擾與音量設定仍可能影響響鈴。" />
+        <Button android:id="@+id/wakeRingBack" style="@style/WakeSecondary" android:text="返回首頁" />
+    </LinearLayout>
+</ScrollView>

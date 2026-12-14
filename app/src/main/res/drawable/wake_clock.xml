@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="160dp" android:height="160dp" android:viewportWidth="160" android:viewportHeight="160">
+    <path android:fillColor="@color/wake_surface" android:pathData="M80,12a68,68 0,1 0,0 136a68,68 0,1 0,0 -136"/>
+    <path android:fillColor="@color/wake_primary" android:pathData="M38,33Q20,38 25,55L53,33ZM107,33L135,55Q140,38 122,33Z"/>
+    <path android:fillColor="@color/wake_background" android:strokeColor="@color/wake_primary" android:strokeWidth="6" android:pathData="M80,37a45,45 0,1 0,0 90a45,45 0,1 0,0 -90"/>
+    <path android:fillColor="#00000000" android:strokeColor="@color/wake_ink" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M80,55L80,80L98,70M51,121l-9,14M109,121l9,14M64,96Q80,108 96,96"/>
+    <path android:fillColor="@color/wake_primary" android:pathData="M51,85a5,4 0,1 0,0 8a5,4 0,1 0,0 -8M109,85a5,4 0,1 0,0 8a5,4 0,1 0,0 -8"/>
+</vector>

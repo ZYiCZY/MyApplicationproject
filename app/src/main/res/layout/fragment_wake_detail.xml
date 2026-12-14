@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/wake_background">
+    <LinearLayout android:id="@+id/wakeDetailRoot" android:orientation="vertical" android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <ImageView android:layout_width="88dp" android:layout_height="88dp" android:src="@drawable/wake_clock" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/wakeDetailTitle" style="@style/WakeTitle" />
+        <TextView android:id="@+id/wakeDetailStatus" style="@style/WakeNotice" />
+        <TextView android:id="@+id/wakeDetailBody" style="@style/WakeBody" />
+        <TextView android:id="@+id/wakeDetailError" style="@style/WakeNotice" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        <LinearLayout android:id="@+id/wakeDetailActions" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <Button android:id="@+id/wakeDetailBack" style="@style/WakeSecondary" android:text="返回好友叫醒" />
+    </LinearLayout>
+</ScrollView>

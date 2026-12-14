@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/wake_background" android:fillViewport="true">
+    <LinearLayout android:orientation="vertical" android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView style="@style/WakeEyebrow" android:text="新的起床約定" />
+        <TextView style="@style/WakeTitle" android:text="早安，幫你留好了" />
+        <TextView android:id="@+id/wakeRecipient" style="@style/WakeNotice" />
+        <TextView style="@style/WakeSection" android:text="01　日期與時間" />
+        <Button android:id="@+id/wakeDate" style="@style/WakeSecondary" />
+        <Button android:id="@+id/wakeTime" style="@style/WakeSecondary" />
+        <Button android:id="@+id/wakeSoon" style="@style/WakeSecondary" android:text="測試：設為 1 分鐘後" />
+        <TextView android:id="@+id/wakeZone" style="@style/WakeBody" />
+        <TextView style="@style/WakeSection" android:text="02　給起床的一點動力" />
+        <EditText android:id="@+id/wakeName" style="@style/WakeInput" android:hint="鬧鐘名稱，例如：早餐準時團" android:inputType="textCapSentences" android:maxLength="60" />
+        <EditText android:id="@+id/wakeMessage" style="@style/WakeInput" android:hint="起床留言，例如：早餐等你一起吃！" android:inputType="textMultiLine" android:maxLength="200" android:minLines="2" />
+        <TextView style="@style/WakeSection" android:text="03　鈴聲與震動" />
+        <Spinner android:id="@+id/wakeTone" android:layout_width="match_parent" android:layout_height="56dp" android:contentDescription="選擇鬧鐘鈴聲" />
+        <Button android:id="@+id/wakePreview" style="@style/WakeSecondary" android:text="試聽鈴聲（最長 5 秒）" />
+        <Button android:id="@+id/wakePreviewStop" style="@style/WakeSecondary" android:text="停止試聽" />
+        <androidx.appcompat.widget.SwitchCompat android:id="@+id/wakeVibrate" style="@style/WakeSwitch" android:text="響鈴時震動" android:checked="true" />
+        <TextView style="@style/WakeSection" android:text="04　挑戰選擇" />
+        <Spinner android:id="@+id/wakeKind" android:layout_width="match_parent" android:layout_height="56dp" android:contentDescription="起床挑戰類型" />
+        <TextView android:id="@+id/wakeKindHelp" style="@style/WakeBody" />
+        <TextView style="@style/WakeBody" android:text="難度" />
+        <Spinner android:id="@+id/wakeDifficulty" android:layout_width="match_parent" android:layout_height="56dp" android:contentDescription="挑戰難度" />
+        <TextView style="@style/WakeBody" android:text="題數／關卡數（翻牌單獨模式為一整盤）" />
+        <Spinner android:id="@+id/wakeCount" android:layout_width="match_parent" android:layout_height="56dp" android:contentDescription="挑戰題數" />
+        <TextView style="@style/WakeNotice" android:text="好友須接受邀請或事先授權才會排程。顏色題停用時改為數學題。完成挑戰才正常停止，另有緊急停止與 10 分鐘保護。" />
+        <TextView android:id="@+id/wakeEditorError" style="@style/WakeNotice" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <Button android:id="@+id/wakeSave" style="@style/WakePrimary" android:text="確認起床約定" />
+        <Button android:id="@+id/wakeEditorBack" style="@style/WakeSecondary" android:text="返回" />
+    </LinearLayout>
+</ScrollView>

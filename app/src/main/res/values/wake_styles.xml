@@ -1,0 +1,13 @@
+<resources>
+    <style name="WakeBody"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">16sp</item><item name="android:textColor">@color/wake_ink</item><item name="android:lineSpacingExtra">5dp</item><item name="android:layout_marginTop">8dp</item></style>
+    <style name="WakeEyebrow" parent="WakeBody"><item name="android:textSize">14sp</item><item name="android:textColor">@color/wake_primary</item><item name="android:textStyle">bold</item></style>
+    <style name="WakeTitle" parent="WakeBody"><item name="android:textSize">30sp</item><item name="android:textStyle">bold</item><item name="android:layout_marginBottom">8dp</item></style>
+    <style name="WakeClock" parent="WakeTitle"><item name="android:textSize">56sp</item><item name="android:fontFamily">sans-serif-light</item></style>
+    <style name="WakeSection" parent="WakeBody"><item name="android:textSize">20sp</item><item name="android:textStyle">bold</item><item name="android:layout_marginTop">28dp</item></style>
+    <style name="WakeNotice" parent="WakeBody"><item name="android:background">@drawable/wake_soft_card</item><item name="android:padding">16dp</item></style>
+    <style name="WakeQuestion" parent="WakeTitle"><item name="android:textSize">30sp</item><item name="android:gravity">center</item><item name="android:paddingTop">24dp</item><item name="android:paddingBottom">16dp</item></style>
+    <style name="WakeInput" parent="WakeBody"><item name="android:minHeight">56dp</item><item name="android:padding">12dp</item><item name="android:textColorHint">@color/wake_muted</item><item name="android:backgroundTint">@color/wake_primary</item></style>
+    <style name="WakePrimary" parent="Widget.Material3.Button"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:minHeight">56dp</item><item name="android:layout_marginTop">12dp</item><item name="android:textSize">16sp</item><item name="backgroundTint">@color/wake_primary</item><item name="android:textColor">@color/wake_on_primary</item><item name="cornerRadius">18dp</item></style>
+    <style name="WakeSecondary" parent="Widget.Material3.Button.OutlinedButton"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:minHeight">52dp</item><item name="android:layout_marginTop">8dp</item><item name="android:textSize">15sp</item><item name="android:textColor">@color/wake_primary</item><item name="cornerRadius">18dp</item></style>
+    <style name="WakeSwitch" parent="WakeBody"><item name="android:minHeight">56dp</item><item name="android:paddingEnd">8dp</item></style>
+</resources>

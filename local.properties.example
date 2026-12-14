@@ -1,0 +1,4 @@
+# Copy to local.properties on your own computer. Do not commit local.properties.
+# sdk.dir=C:/path/to/Android/Sdk
+# The current route module still uses manual estimates; adding a key alone will not implement Routes API.
+MAPS_API_KEY=

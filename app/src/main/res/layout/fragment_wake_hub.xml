@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/wake_background">
+    <LinearLayout android:id="@+id/wakeHubRoot" android:orientation="vertical" android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView style="@style/WakeEyebrow" android:text="準時團 OnTime" />
+        <TextView style="@style/WakeTitle" android:text="一起醒，一起準時" />
+        <TextView style="@style/WakeBody" android:text="把一句早安，變成準時見面的約定。" />
+        <ImageView android:layout_width="112dp" android:layout_height="112dp" android:layout_gravity="end" android:src="@drawable/wake_clock" android:importantForAccessibility="no" />
+        <TextView style="@style/WakeNotice" android:text="本機模式：鬧鐘可離線響鈴。好友互動為單機展示，尚未連接跨手機後端。" />
+        <Button android:id="@+id/wakeCreateSelf" style="@style/WakePrimary" android:text="設定自己的起床鬧鐘" />
+        <Button android:id="@+id/wakeDemo" style="@style/WakeSecondary" android:text="開啟好友互動展示" />
+        <LinearLayout android:id="@+id/wakeDemoArea" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView style="@style/WakeSection" android:text="展示身分" />
+            <TextView style="@style/WakeBody" android:text="在同一手機切換兩位示範好友；這不會傳送到另一台手機。" />
+            <Spinner android:id="@+id/wakeActor" android:layout_width="match_parent" android:layout_height="56dp" android:contentDescription="選擇單機展示身分" />
+            <Button android:id="@+id/wakeCreateFriend" style="@style/WakePrimary" android:text="叫醒這位好友" />
+            <TextView style="@style/WakeSection" android:text="接收與隱私" />
+            <TextView android:id="@+id/wakePeerLabel" style="@style/WakeBody" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/wakeAuthorize" style="@style/WakeSwitch" android:text="允許這位好友直接排程" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/wakeShare" style="@style/WakeSwitch" android:text="同意向這位好友分享成果" />
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/wakeColor" style="@style/WakeSwitch" android:text="允許顏色題（可隨時停用）" android:checked="true" />
+            <Button android:id="@+id/wakeSavePermission" style="@style/WakeSecondary" android:text="儲存接收授權" />
+        </LinearLayout>
+        <TextView style="@style/WakeSection" android:text="響鈴前，確認這幾件事" />
+        <TextView android:id="@+id/wakePermissionSummary" style="@style/WakeBody" />
+        <Button android:id="@+id/wakeExact" style="@style/WakeSecondary" android:text="鬧鐘與提醒權限" />
+        <Button android:id="@+id/wakeNotification" style="@style/WakeSecondary" android:text="通知設定" />
+        <Button android:id="@+id/wakeFullScreen" style="@style/WakeSecondary" android:text="鎖定畫面全螢幕設定" />
+        <TextView android:id="@+id/wakeError" style="@style/WakeNotice" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <TextView style="@style/WakeSection" android:text="起床約定與紀錄" />
+        <TextView android:id="@+id/wakeAchievements" style="@style/WakeBody" />
+        <LinearLayout android:id="@+id/wakeList" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+</ScrollView>
