@@ -158,6 +158,28 @@
                 android:textSize="13sp"
                 android:layout_marginTop="8dp"
                 android:backgroundTint="@color/wake_primary" />
+
+            <Button
+                android:id="@+id/btnTestDeparture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="測試：1 分鐘後顯示「現在起身」畫面"
+                android:textSize="13sp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/wake_primary" />
+
+            <TextView
+                android:id="@+id/tvFullScreenHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="尚未允許全螢幕通知，出門提醒只會顯示一般通知。點這裡前往開啟。"
+                android:textColor="@color/wake_primary"
+                android:textSize="14sp"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:visibility="gone" />
         </LinearLayout>
 
         <Button

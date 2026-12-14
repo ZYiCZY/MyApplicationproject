@@ -40,6 +40,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- M4：出門時間到時的全螢幕「現在起身」畫面 -->
+        <activity
+            android:name=".DepartureActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
         <service android:name=".wake.WakeService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".wake.WakeReceiver" android:exported="false">
             <intent-filter>

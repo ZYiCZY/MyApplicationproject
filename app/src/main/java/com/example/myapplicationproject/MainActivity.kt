@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         WakeService.channels(this)
+        com.example.myapplicationproject.receiver.ReminderReceiver.createNotificationChannels(this)
 
         // 每次開啟 App 都重排行程提醒：從 Android Studio 重新安裝或強制停止 App 會清掉所有鬧鐘
         val appContext = applicationContext

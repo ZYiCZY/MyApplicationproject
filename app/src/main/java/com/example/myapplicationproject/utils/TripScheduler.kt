@@ -13,6 +13,8 @@ object TripScheduler {
 
     const val REQUEST_CODE_EVENING = 1001
     const val REQUEST_CODE_DEPARTURE = 1002
+    const val REQUEST_CODE_SNOOZE = 1003          // 出門提醒延後 5 分鐘（每次只能一次）
+    const val REQUEST_CODE_TEST_DEPARTURE = 1998  // 設定頁「測試現在起身畫面」
     const val REQUEST_CODE_TEST = 1999
 
     fun canScheduleExactAlarms(context: Context): Boolean {
@@ -92,5 +94,6 @@ object TripScheduler {
     fun cancelTripReminders(context: Context) {
         ReminderManager.cancelReminder(context, REQUEST_CODE_EVENING)
         ReminderManager.cancelReminder(context, REQUEST_CODE_DEPARTURE)
+        ReminderManager.cancelReminder(context, REQUEST_CODE_SNOOZE)
     }
 }

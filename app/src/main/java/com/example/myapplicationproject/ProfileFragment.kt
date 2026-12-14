@@ -22,8 +22,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.myapplicationproject.db.DatabaseHelper
 import com.example.myapplicationproject.receiver.ReminderReceiver
+import androidx.lifecycle.lifecycleScope
+import com.example.myapplicationproject.utils.ReminderManager
 import com.example.myapplicationproject.utils.TripScheduler
 import com.example.myapplicationproject.viewmodels.ProfileViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 // 【準時出門助手】個人設定、預設交通方式修改、勿擾模式檢查與通知測試
@@ -119,6 +124,36 @@ class ProfileFragment : Fragment() {
             startActivity(intent)
         }
 
+        // 測試：1 分鐘後顯示全螢幕「現在起身」畫面 (requestCode 1998, EXTRA_IS_TEST = true，響了不重排)
+        view.findViewById<Button>(R.id.btnTestDeparture).setOnClickListener {
+            val appContext = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val trip = withContext(Dispatchers.IO) { DatabaseHelper(appContext).getTrips().firstOrNull() }
+                if (trip == null) {
+                    Toast.makeText(requireContext(), "請先在「今天」分頁設定行程", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                ReminderManager.scheduleReminder(
+                    context = appContext,
+                    tripId = trip.id,
+                    title = "出門提醒（測試）",
+                    message = "現在出門",
+                    triggerTime = System.currentTimeMillis() + 60 * 1000L,
+                    requestCode = TripScheduler.REQUEST_CODE_TEST_DEPARTURE,
+                    isTest = true
+                )
+                Toast.makeText(requireContext(), "1 分鐘後會跳出畫面，請先按電源鍵關閉螢幕", Toast.LENGTH_LONG).show()
+            }
+        }
+        view.findViewById<TextView>(R.id.tvFullScreenHint).setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:${requireContext().packageName}")))
+                }
+            }
+        }
+
         // 測試：1 分鐘後發送前一晚提醒按鈕 (獨立 requestCode 1999, EXTRA_IS_TEST = true)
         btnTestEveningReminder.setOnClickListener {
             val dbHelper = DatabaseHelper(requireContext())
@@ -208,6 +243,12 @@ class ProfileFragment : Fragment() {
         super.onResume()
         view?.findViewById<TextView>(R.id.tvNotificationDndStatus)?.let {
             checkNotificationAndDndStatus(it)
+        }
+        // Android 14 以上若沒有全螢幕通知權限，顯示說明與前往設定的入口
+        view?.findViewById<TextView>(R.id.tvFullScreenHint)?.let { hint ->
+            val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                !requireContext().getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+            hint.visibility = if (blocked) View.VISIBLE else View.GONE
         }
     }
 
