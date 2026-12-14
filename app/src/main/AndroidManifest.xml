@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- M3：App 不在畫面上時也要偵測離開住處／抵達目的地（使用者需選「一律允許」） -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -62,6 +64,11 @@
 
         <receiver
             android:name="com.example.myapplicationproject.receiver.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- M3：定位圍欄事件（Play 服務透過 PendingIntent 傳入，不對外開放） -->
+        <receiver
+            android:name="com.example.myapplicationproject.receiver.GeofenceReceiver"
             android:exported="false" />
 
         <receiver

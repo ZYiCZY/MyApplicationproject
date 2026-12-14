@@ -115,10 +115,16 @@ class RecordsFragment : Fragment() {
     private fun showLogDetailDialog(log: TripLog) {
         val context = requireContext()
         val statusText = if (log.isComplete) "完整紀錄" else "未完成 (跳過步驟)"
+        val sourceText = when {
+            log.leftHomeAuto && log.parkedAuto -> "\n\n出門、停車時間由定位自動記錄"
+            log.leftHomeAuto -> "\n\n出門時間由定位自動記錄"
+            log.parkedAuto -> "\n\n停車時間由定位自動記錄"
+            else -> ""
+        }
         val msg = String.format(
             Locale.getDefault(),
-            "行程名稱: %s\n日期: %s\n狀態: %s\n\n各階段實際耗時拆解：\n• 1. 準備時間: %d 分鐘\n• 2. 路上時間: %d 分鐘\n• 3. 最後一哩: %d 分鐘\n總計耗時: %d 分鐘",
-            log.tripTitle, log.dateText, statusText, log.actualPrepMins, log.actualTravelMins, log.actualLastMileMins, log.actualTotalMins
+            "行程名稱: %s\n日期: %s\n狀態: %s\n\n各階段實際耗時拆解：\n• 1. 準備時間: %d 分鐘\n• 2. 路上時間: %d 分鐘\n• 3. 最後一哩: %d 分鐘\n總計耗時: %d 分鐘%s",
+            log.tripTitle, log.dateText, statusText, log.actualPrepMins, log.actualTravelMins, log.actualLastMileMins, log.actualTotalMins, sourceText
         )
 
         AlertDialog.Builder(context)

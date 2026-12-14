@@ -13,7 +13,7 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
 
     companion object {
         private const val DATABASE_NAME = "ontime.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
 
         // Table Names
         const val TABLE_USER = "User"
@@ -75,6 +75,9 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
         const val COLUMN_ACTUAL_LAST_MILE_MINS = "actualLastMileMins"
         const val COLUMN_ACTUAL_TOTAL_MINS = "actualTotalMins"
         const val COLUMN_IS_COMPLETE = "isComplete"
+        // v6：M3 定位圍欄自動記錄的來源（1 = 自動、0 = 手動）
+        const val COLUMN_LEFT_HOME_AUTO = "leftHomeAuto"
+        const val COLUMN_PARKED_AUTO = "parkedAuto"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -144,7 +147,9 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
                 $COLUMN_ACTUAL_TRAVEL_MINS INTEGER,
                 $COLUMN_ACTUAL_LAST_MILE_MINS INTEGER,
                 $COLUMN_ACTUAL_TOTAL_MINS INTEGER,
-                $COLUMN_IS_COMPLETE INTEGER
+                $COLUMN_IS_COMPLETE INTEGER,
+                $COLUMN_LEFT_HOME_AUTO INTEGER NOT NULL DEFAULT 0,
+                $COLUMN_PARKED_AUTO INTEGER NOT NULL DEFAULT 0
             )
         """.trimIndent()
 
@@ -160,6 +165,11 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
         // rather than silently destroy user data. The 4→5 migration only adds tables.
         check(oldVersion >= 4) { "舊版資料庫格式未知，請先備份並由組員提供舊版 schema；不會清除資料。" }
         if (oldVersion < 5) com.example.myapplicationproject.wake.WakeStore.schema(db)
+        // 5→6 只新增欄位（預設 0 = 手動），既有紀錄全部保留
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE $TABLE_TRIP_LOG ADD COLUMN $COLUMN_LEFT_HOME_AUTO INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE $TABLE_TRIP_LOG ADD COLUMN $COLUMN_PARKED_AUTO INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     // ==========================================
@@ -299,6 +309,16 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
         return db.update(TABLE_TRIP, values, "$COLUMN_ID = ?", arrayOf(id))
     }
 
+    /** M3：把目前位置設為目的地時，只更新目的地座標 */
+    fun updateTripLocation(id: String, latitude: Double, longitude: Double): Int {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_LATITUDE, latitude)
+            put(COLUMN_LONGITUDE, longitude)
+        }
+        return db.update(TABLE_TRIP, values, "$COLUMN_ID = ?", arrayOf(id))
+    }
+
     fun insertTripLog(log: TripLog): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
@@ -315,6 +335,8 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
             put(COLUMN_ACTUAL_LAST_MILE_MINS, log.actualLastMileMins)
             put(COLUMN_ACTUAL_TOTAL_MINS, log.actualTotalMins)
             put(COLUMN_IS_COMPLETE, if (log.isComplete) 1 else 0)
+            put(COLUMN_LEFT_HOME_AUTO, if (log.leftHomeAuto) 1 else 0)
+            put(COLUMN_PARKED_AUTO, if (log.parkedAuto) 1 else 0)
         }
         return db.insertWithOnConflict(TABLE_TRIP_LOG, null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -341,7 +363,9 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
                     actualTravelMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_TRAVEL_MINS)),
                     actualLastMileMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_LAST_MILE_MINS)),
                     actualTotalMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_TOTAL_MINS)),
-                    isComplete = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_COMPLETE)) == 1
+                    isComplete = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_COMPLETE)) == 1,
+                    leftHomeAuto = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_LEFT_HOME_AUTO)) == 1,
+                    parkedAuto = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_PARKED_AUTO)) == 1
                 )
                 list.add(log)
             } while (cursor.moveToNext())
@@ -377,7 +401,9 @@ class DatabaseHelper(context: Context, databaseName: String = DATABASE_NAME) : S
                     actualTravelMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_TRAVEL_MINS)),
                     actualLastMileMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_LAST_MILE_MINS)),
                     actualTotalMins = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ACTUAL_TOTAL_MINS)),
-                    isComplete = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_COMPLETE)) == 1
+                    isComplete = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IS_COMPLETE)) == 1,
+                    leftHomeAuto = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_LEFT_HOME_AUTO)) == 1,
+                    parkedAuto = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_PARKED_AUTO)) == 1
                 )
                 list.add(log)
             } while (cursor.moveToNext())

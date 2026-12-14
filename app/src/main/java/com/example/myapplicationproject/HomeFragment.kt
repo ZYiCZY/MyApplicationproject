@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -27,6 +28,8 @@ import androidx.lifecycle.lifecycleScope
 import com.example.myapplicationproject.db.DatabaseHelper
 import com.example.myapplicationproject.models.Trip
 import com.example.myapplicationproject.models.TripLog
+import com.example.myapplicationproject.utils.CheckInStore
+import com.example.myapplicationproject.utils.GeofenceHelper
 import com.example.myapplicationproject.utils.TimeCalculator
 import com.example.myapplicationproject.utils.TripScheduler
 import com.google.android.material.snackbar.Snackbar
@@ -66,11 +69,13 @@ class HomeFragment : Fragment() {
     }
     private var tickRegistered = false
 
-    // 4階段打卡時間紀錄點
-    private var logStartPrepTime: Long? = null
-    private var logLeftHomeTime: Long? = null
-    private var logParkedTime: Long? = null
-    private var logArrivedTime: Long? = null
+    // 依 CheckInStore 重畫四個打卡按鈕；畫面建立後才有值
+    private var renderCheckIn: (() -> Unit)? = null
+
+    // 定位圍欄在背景寫入打卡進度時，若正在看首頁就立即更新按鈕
+    private val checkInListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        view?.post { renderCheckIn?.invoke() }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -196,8 +201,9 @@ class HomeFragment : Fragment() {
                     title = destName,
                     destinationName = destName,
                     destinationAddress = "嘉義市",
-                    latitude = 23.4697,
-                    longitude = 120.4855,
+                    // 保留已設定的目的地座標（M3 定位圍欄用），第一次建立才用嘉大蘭潭預設值
+                    latitude = existingTrips.firstOrNull()?.latitude ?: 23.4697,
+                    longitude = existingTrips.firstOrNull()?.longitude ?: 120.4855,
                     arrivalDeadline = nextArrivalDeadline,
                     transportMode = mode,
                     prepMins = defaultPrep,
@@ -211,6 +217,7 @@ class HomeFragment : Fragment() {
 
                 dbHelper.insertTrip(tripToSave)
                 TripScheduler.scheduleTripReminders(requireContext(), tripToSave)
+                GeofenceHelper.sync(requireContext(), tripToSave)
 
                 withContext(Dispatchers.Main) {
                     currentTrip = tripToSave
@@ -255,36 +262,48 @@ class HomeFragment : Fragment() {
         }
 
         // 2. 4階段實際耗時打卡紀錄 (嚴格驗證，不可造假)
+        // 進度存在 CheckInStore（手機裡）：App 被關掉不會遺失，定位圍欄 (M3) 在背景自動記錄的時間也會顯示在這裡
+        renderCheckIn = { renderCheckInButtons(btnStep1Prep, btnStep2Leave, btnStep3Park, btnStep4Arrive) }
+
         btnStep1Prep.setOnClickListener {
-            if (currentTrip == null) {
+            val trip = currentTrip
+            if (trip == null) {
                 Toast.makeText(requireContext(), "請先設定行程才能打卡！", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            logStartPrepTime = System.currentTimeMillis()
-            btnStep1Prep.isEnabled = false
-            btnStep1Prep.text = "1. 已開始準備"
+            val now = System.currentTimeMillis()
+            CheckInStore.update(requireContext(), now) { p ->
+                if (p.startPrep != null) null else p.copy(tripId = trip.id, startPrep = now)
+            }
+            renderCheckIn?.invoke()
             Snackbar.make(view, "已開始準備！", Snackbar.LENGTH_SHORT).show()
         }
 
         btnStep2Leave.setOnClickListener {
-            if (currentTrip == null) {
+            val trip = currentTrip
+            if (trip == null) {
                 Toast.makeText(requireContext(), "請先設定行程才能打卡！", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            logLeftHomeTime = System.currentTimeMillis()
-            btnStep2Leave.isEnabled = false
-            btnStep2Leave.text = "2. 已出門出發"
+            val now = System.currentTimeMillis()
+            CheckInStore.update(requireContext(), now) { p ->
+                if (p.leftHome != null) null else p.copy(tripId = trip.id, leftHome = now, leftHomeAuto = false)
+            }
+            renderCheckIn?.invoke()
             Snackbar.make(view, "已出門出發！", Snackbar.LENGTH_SHORT).show()
         }
 
         btnStep3Park.setOnClickListener {
-            if (currentTrip == null) {
+            val trip = currentTrip
+            if (trip == null) {
                 Toast.makeText(requireContext(), "請先設定行程才能打卡！", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            logParkedTime = System.currentTimeMillis()
-            btnStep3Park.isEnabled = false
-            btnStep3Park.text = "3. 已停車下車"
+            val now = System.currentTimeMillis()
+            CheckInStore.update(requireContext(), now) { p ->
+                if (p.parked != null) null else p.copy(tripId = trip.id, parked = now, parkedAuto = false)
+            }
+            renderCheckIn?.invoke()
             Snackbar.make(view, "已到達停車/下車地點！", Snackbar.LENGTH_SHORT).show()
         }
 
@@ -296,20 +315,22 @@ class HomeFragment : Fragment() {
             }
 
             val now = System.currentTimeMillis()
-            logArrivedTime = now
+            val progress = CheckInStore.load(requireContext(), now)
+            val prepStart = progress.startPrep
+            val leftHome = progress.leftHome
+            val parked = progress.parked
 
-            val isComplete = (logStartPrepTime != null && logLeftHomeTime != null && logParkedTime != null)
+            fun minutesBetween(from: Long?, to: Long?): Int =
+                if (from == null || to == null) 0 else ((to - from) / (60 * 1000L)).toInt().coerceAtLeast(1)
+
+            val isComplete = (prepStart != null && leftHome != null && parked != null)
             val sdfDate = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
             val dateStr = sdfDate.format(Date(now))
 
             if (isComplete) {
-                val prepStart = logStartPrepTime!!
-                val leftHome = logLeftHomeTime!!
-                val parked = logParkedTime!!
-
-                val prepMins = ((leftHome - prepStart) / (60 * 1000L)).toInt().coerceAtLeast(1)
-                val travelMins = ((parked - leftHome) / (60 * 1000L)).toInt().coerceAtLeast(1)
-                val lastMileMins = ((now - parked) / (60 * 1000L)).toInt().coerceAtLeast(1)
+                val prepMins = minutesBetween(prepStart, leftHome)
+                val travelMins = minutesBetween(leftHome, parked)
+                val lastMileMins = minutesBetween(parked, now)
                 val totalMins = prepMins + travelMins + lastMileMins
 
                 val tripLog = TripLog(
@@ -325,15 +346,18 @@ class HomeFragment : Fragment() {
                     actualTravelMins = travelMins,
                     actualLastMileMins = lastMileMins,
                     actualTotalMins = totalMins,
-                    isComplete = true
+                    isComplete = true,
+                    leftHomeAuto = progress.leftHomeAuto,
+                    parkedAuto = progress.parkedAuto
                 )
 
                 dbHelper.insertTripLog(tripLog)
 
+                val autoNote = if (progress.leftHomeAuto || progress.parkedAuto) "\n（出門／停車時間由定位自動記錄）" else ""
                 val alertMsg = String.format(
                     Locale.getDefault(),
-                    "到達目的地！本次實際耗時記錄已儲存：\n• 準備: %d 分鐘\n• 路上: %d 分鐘\n• 最後一哩: %d 分鐘\n總計: %d 分鐘",
-                    prepMins, travelMins, lastMileMins, totalMins
+                    "到達目的地！本次實際耗時記錄已儲存：\n• 準備: %d 分鐘\n• 路上: %d 分鐘\n• 最後一哩: %d 分鐘\n總計: %d 分鐘%s",
+                    prepMins, travelMins, lastMileMins, totalMins, autoNote
                 )
 
                 AlertDialog.Builder(requireContext())
@@ -342,20 +366,26 @@ class HomeFragment : Fragment() {
                     .setPositiveButton("確定", null)
                     .show()
             } else {
+                // 只計算兩端都有真實時間的階段，缺的階段記 0，且不納入中位數
+                val prepMins = minutesBetween(prepStart, leftHome)
+                val travelMins = minutesBetween(leftHome, parked)
+                val lastMileMins = minutesBetween(parked, now)
                 val incompleteLog = TripLog(
                     id = UUID.randomUUID().toString(),
                     tripId = trip.id,
                     tripTitle = trip.destinationName,
                     dateText = dateStr,
-                    startPrepTime = logStartPrepTime,
-                    leftHomeTime = logLeftHomeTime,
-                    parkedTime = logParkedTime,
+                    startPrepTime = prepStart,
+                    leftHomeTime = leftHome,
+                    parkedTime = parked,
                     arrivedTime = now,
-                    actualPrepMins = 0,
-                    actualTravelMins = 0,
-                    actualLastMileMins = 0,
-                    actualTotalMins = 0,
-                    isComplete = false
+                    actualPrepMins = prepMins,
+                    actualTravelMins = travelMins,
+                    actualLastMileMins = lastMileMins,
+                    actualTotalMins = prepMins + travelMins + lastMileMins,
+                    isComplete = false,
+                    leftHomeAuto = progress.leftHomeAuto,
+                    parkedAuto = progress.parkedAuto
                 )
 
                 dbHelper.insertTripLog(incompleteLog)
@@ -367,8 +397,9 @@ class HomeFragment : Fragment() {
                     .show()
             }
 
-            // 重設打卡按鈕狀態
-            resetCheckInButtons(btnStep1Prep, btnStep2Leave, btnStep3Park, btnStep4Arrive)
+            // 清除進度、重設打卡按鈕狀態
+            CheckInStore.clear(requireContext())
+            renderCheckIn?.invoke()
 
             // 更新 UI 顯示
             updateTripDisplay(
@@ -419,9 +450,12 @@ class HomeFragment : Fragment() {
         }
         // 回到首頁時立即更新一次，不必等下一分鐘
         refreshTripDisplay?.invoke()
+        CheckInStore.prefs(requireContext()).registerOnSharedPreferenceChangeListener(checkInListener)
+        renderCheckIn?.invoke()
     }
 
     override fun onPause() {
+        CheckInStore.prefs(requireContext()).unregisterOnSharedPreferenceChangeListener(checkInListener)
         if (tickRegistered) {
             requireContext().unregisterReceiver(timeTickReceiver)
             tickRegistered = false
@@ -431,6 +465,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         refreshTripDisplay = null
+        renderCheckIn = null
         super.onDestroyView()
     }
 
@@ -491,22 +526,27 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun resetCheckInButtons(
+    /** 依手機裡的打卡進度顯示四個按鈕；自動記錄的時間標示「（自動）」 */
+    private fun renderCheckInButtons(
         b1: Button, b2: Button, b3: Button, b4: Button
     ) {
-        logStartPrepTime = null
-        logLeftHomeTime = null
-        logParkedTime = null
-        logArrivedTime = null
+        val p = CheckInStore.load(requireContext())
+        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        fun stamp(t: Long, auto: Boolean) = fmt.format(Date(t)) + if (auto) "（自動）" else ""
 
-        b1.isEnabled = true
-        b1.text = "1. 開始準備"
-        b2.isEnabled = true
-        b2.text = "2. 我出門了"
-        b3.isEnabled = true
-        b3.text = "3. 已停車下車"
-        b4.isEnabled = true
-        b4.text = "4. 到達目的地"
+        // 已完成的按鈕維持一般文字顏色（系統預設的停用色太淡，看不清記錄時間），只降低底色透明度
+        val readableColor = b4.textColors.getColorForState(intArrayOf(android.R.attr.state_enabled), b4.currentTextColor)
+        fun show(b: Button, done: Boolean, label: String) {
+            b.isEnabled = !done
+            b.text = label
+            b.setTextColor(readableColor)
+            b.alpha = if (done) 0.7f else 1f
+        }
+
+        show(b1, p.startPrep != null, p.startPrep?.let { "1. 已開始準備 ${stamp(it, false)}" } ?: "1. 開始準備")
+        show(b2, p.leftHome != null, p.leftHome?.let { "2. 已出門 ${stamp(it, p.leftHomeAuto)}" } ?: "2. 我出門了")
+        show(b3, p.parked != null, p.parked?.let { "3. 已停車 ${stamp(it, p.parkedAuto)}" } ?: "3. 已停車下車")
+        show(b4, false, "4. 到達目的地")
     }
 
     private fun calculateNextOccurrenceMillis(hour: Int, minute: Int): Long {

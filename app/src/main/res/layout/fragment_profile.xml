@@ -99,6 +99,63 @@
                 android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
+        <!-- M3：定位圍欄自動記錄出門與抵達 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/wake_soft_card"
+            android:padding="12dp"
+            android:layout_marginTop="16dp">
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchAutoCheckIn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="自動記錄出門與抵達（定位）"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/wake_ink" />
+
+            <TextView
+                android:id="@+id/tvGeofenceStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="住處：尚未設定"
+                android:textSize="14sp"
+                android:textColor="@color/wake_ink" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="離開住處自動記為「出門」，到目的地附近自動記為「停車」。只在行程前後的時段記錄；座標只存在這支手機，不會上傳。走到教室後仍要手動按「到達」。"
+                android:textSize="13sp"
+                android:textColor="@color/wake_muted" />
+
+            <Button
+                android:id="@+id/btnSetHomeLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="8dp"
+                android:text="在家時按：把目前位置設為住處"
+                android:textSize="13sp"
+                android:backgroundTint="@color/wake_primary" />
+
+            <Button
+                android:id="@+id/btnSetDestinationLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="4dp"
+                android:text="在目的地時按：把目前位置設為目的地"
+                android:textSize="13sp"
+                android:backgroundTint="@color/wake_primary" />
+        </LinearLayout>
+
         <!-- 系統通知與勿擾模式檢查 -->
         <LinearLayout
             android:layout_width="match_parent"

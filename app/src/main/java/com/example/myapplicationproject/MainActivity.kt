@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
         val appContext = applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
             try { TripScheduler.rescheduleCurrentTrip(appContext) } catch (_: Exception) { }
+            // M3：定位圍欄也會在重新安裝、重開機後消失，一併重新註冊
+            try { com.example.myapplicationproject.utils.GeofenceHelper.syncFromDb(appContext) } catch (_: Exception) { }
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->

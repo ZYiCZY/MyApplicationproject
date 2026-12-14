@@ -43,5 +43,7 @@ data class TripLog(
     val actualTravelMins: Int = 0, // 實際交通耗時
     val actualLastMileMins: Int = 0, // 實際最後一段耗時
     val actualTotalMins: Int = 0, // 實際總耗時
-    val isComplete: Boolean = false
+    val isComplete: Boolean = false,
+    val leftHomeAuto: Boolean = false, // 出門時間由定位圍欄自動記錄 (M3)
+    val parkedAuto: Boolean = false // 抵達目的地附近時間由定位圍欄自動記錄 (M3)
 )

@@ -1,5 +1,7 @@
 package com.example.myapplicationproject
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -16,16 +18,22 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.myapplicationproject.db.DatabaseHelper
 import com.example.myapplicationproject.receiver.ReminderReceiver
 import androidx.lifecycle.lifecycleScope
+import com.example.myapplicationproject.utils.GeofenceHelper
 import com.example.myapplicationproject.utils.ReminderManager
 import com.example.myapplicationproject.utils.TripScheduler
 import com.example.myapplicationproject.viewmodels.ProfileViewModel
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,6 +44,32 @@ class ProfileFragment : Fragment() {
 
     private lateinit var viewModel: ProfileViewModel
     private var defaultTransportMode: String = "機車"
+
+    // ===== M3 定位圍欄：權限請求 =====
+    private var pendingLocationAction: (() -> Unit)? = null
+    private var suppressSwitchListener = false
+
+    private val foregroundLocationLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            val action = pendingLocationAction
+            pendingLocationAction = null
+            if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+                action?.invoke()
+            } else {
+                Toast.makeText(requireContext(), "需要「精確位置」權限才能記錄出門與抵達", Toast.LENGTH_LONG).show()
+                setAutoSwitch(GeofenceHelper.isEnabled(requireContext()))
+            }
+        }
+
+    private val backgroundLocationLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                finishEnableAutoCheckIn()
+            } else {
+                setAutoSwitch(false)
+                Toast.makeText(requireContext(), "沒有選「一律允許」，App 關閉時無法自動記錄", Toast.LENGTH_LONG).show()
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -98,6 +132,7 @@ class ProfileFragment : Fragment() {
         }
 
         checkNotificationAndDndStatus(tvNotificationDndStatus)
+        setupGeofenceSection(view)
 
         // 測試通知與震動
         btnTestVibration.setOnClickListener {
@@ -241,6 +276,9 @@ class ProfileFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        // 從系統設定回來時，權限可能已改變
+        setAutoSwitch(GeofenceHelper.isEnabled(requireContext()))
+        renderGeofenceStatus()
         view?.findViewById<TextView>(R.id.tvNotificationDndStatus)?.let {
             checkNotificationAndDndStatus(it)
         }
@@ -249,6 +287,168 @@ class ProfileFragment : Fragment() {
             val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                 !requireContext().getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
             hint.visibility = if (blocked) View.VISIBLE else View.GONE
+        }
+    }
+
+    // ===== M3 定位圍欄自動記錄 =====
+
+    private fun setupGeofenceSection(view: View) {
+        val switch = view.findViewById<SwitchCompat>(R.id.switchAutoCheckIn)
+        setAutoSwitch(GeofenceHelper.isEnabled(requireContext()))
+        switch.setOnCheckedChangeListener { _, checked ->
+            if (suppressSwitchListener) return@setOnCheckedChangeListener
+            if (checked) startEnableAutoCheckIn() else {
+                GeofenceHelper.setEnabled(requireContext(), false)
+                syncGeofencesInBackground()
+                Toast.makeText(requireContext(), "已關閉自動記錄", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        view.findViewById<Button>(R.id.btnSetHomeLocation).setOnClickListener {
+            withForegroundLocation {
+                fetchCurrentLocation { lat, lng ->
+                    GeofenceHelper.setHome(requireContext(), lat, lng)
+                    syncGeofencesInBackground()
+                    Toast.makeText(requireContext(), "已把目前位置設為住處", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        view.findViewById<Button>(R.id.btnSetDestinationLocation).setOnClickListener {
+            withForegroundLocation {
+                fetchCurrentLocation { lat, lng ->
+                    val appContext = requireContext().applicationContext
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val updated = withContext(Dispatchers.IO) {
+                            val db = DatabaseHelper(appContext)
+                            val trip = db.getTrips().firstOrNull() ?: return@withContext false
+                            db.updateTripLocation(trip.id, lat, lng)
+                            GeofenceHelper.sync(appContext, trip.copy(latitude = lat, longitude = lng))
+                            true
+                        }
+                        if (!isAdded) return@launch
+                        Toast.makeText(
+                            requireContext(),
+                            if (updated) "已把目前位置設為目的地" else "請先在「今天」分頁設定行程",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        renderGeofenceStatus()
+                    }
+                }
+            }
+        }
+
+        // 缺少「一律允許」時，點狀態文字前往 App 設定頁
+        view.findViewById<TextView>(R.id.tvGeofenceStatus).setOnClickListener {
+            if (GeofenceHelper.isEnabled(requireContext()) && !GeofenceHelper.hasBackgroundPermission(requireContext())) {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${requireContext().packageName}")))
+            }
+        }
+    }
+
+    private fun setAutoSwitch(checked: Boolean) {
+        val switch = view?.findViewById<SwitchCompat>(R.id.switchAutoCheckIn) ?: return
+        suppressSwitchListener = true
+        switch.isChecked = checked
+        suppressSwitchListener = false
+    }
+
+    private fun withForegroundLocation(action: () -> Unit) {
+        if (GeofenceHelper.hasForegroundPermission(requireContext())) {
+            action()
+        } else {
+            pendingLocationAction = action
+            foregroundLocationLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
+    private fun startEnableAutoCheckIn() {
+        if (GeofenceHelper.getHome(requireContext()) == null) {
+            setAutoSwitch(false)
+            AlertDialog.Builder(requireContext())
+                .setTitle("請先設定住處")
+                .setMessage("人在家裡時，按「把目前位置設為住處」，再開啟自動記錄。")
+                .setPositiveButton("了解", null)
+                .show()
+            return
+        }
+        withForegroundLocation {
+            if (GeofenceHelper.hasBackgroundPermission(requireContext())) {
+                finishEnableAutoCheckIn()
+            } else {
+                AlertDialog.Builder(requireContext())
+                    .setTitle("需要「一律允許」位置權限")
+                    .setMessage("出門時你不會打開 App，所以需要在背景偵測「離開住處」與「到達目的地附近」。\n\n下一個畫面請選「一律允許」。只在行程前後的時段記錄，座標不會上傳。")
+                    .setPositiveButton("前往設定") { _, _ ->
+                        backgroundLocationLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    }
+                    .setNegativeButton("取消") { _, _ -> setAutoSwitch(false) }
+                    .setCancelable(false)
+                    .show()
+            }
+        }
+    }
+
+    private fun finishEnableAutoCheckIn() {
+        GeofenceHelper.setEnabled(requireContext(), true)
+        setAutoSwitch(true)
+        syncGeofencesInBackground()
+        Toast.makeText(requireContext(), "已開啟自動記錄出門與抵達", Toast.LENGTH_SHORT).show()
+    }
+
+    @SuppressLint("MissingPermission") // 呼叫前已由 withForegroundLocation 確認權限
+    private fun fetchCurrentLocation(onResult: (Double, Double) -> Unit) {
+        if (!GeofenceHelper.hasForegroundPermission(requireContext())) return
+        Toast.makeText(requireContext(), "正在取得目前位置…", Toast.LENGTH_SHORT).show()
+        LocationServices.getFusedLocationProviderClient(requireContext())
+            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
+            .addOnSuccessListener { location ->
+                if (!isAdded) return@addOnSuccessListener
+                if (location == null) {
+                    Toast.makeText(requireContext(), "抓不到位置，請確認手機定位已開啟後再試一次", Toast.LENGTH_LONG).show()
+                } else {
+                    onResult(location.latitude, location.longitude)
+                    renderGeofenceStatus()
+                }
+            }
+            .addOnFailureListener {
+                if (isAdded) Toast.makeText(requireContext(), "取得位置失敗，請稍後再試", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun syncGeofencesInBackground() {
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                try { GeofenceHelper.syncFromDb(appContext) } catch (_: Exception) { }
+            }
+            if (isAdded) renderGeofenceStatus()
+        }
+    }
+
+    private fun renderGeofenceStatus() {
+        val tv = view?.findViewById<TextView>(R.id.tvGeofenceStatus) ?: return
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val trip = withContext(Dispatchers.IO) { DatabaseHelper(appContext).getTrips().firstOrNull() }
+            if (!isAdded) return@launch
+            val home = GeofenceHelper.getHome(appContext)
+            val homeText = home?.let { String.format(Locale.US, "已設定（%.4f, %.4f）", it.first, it.second) } ?: "尚未設定"
+            val destText = trip?.let {
+                String.format(Locale.US, "%s（%.4f, %.4f）", it.destinationName, it.latitude, it.longitude)
+            } ?: "尚未設定行程"
+            val enabled = GeofenceHelper.isEnabled(appContext)
+            val stateText = when {
+                !enabled -> "未開啟"
+                !GeofenceHelper.hasForegroundPermission(appContext) -> "已開啟，但缺少位置權限"
+                !GeofenceHelper.hasBackgroundPermission(appContext) -> "已開啟，但缺少「一律允許」位置權限（點這裡前往設定）"
+                home == null || trip == null -> "已開啟，但還缺住處或行程"
+                else -> "已開啟，行程前後會自動記錄"
+            }
+            tv.text = "住處：$homeText\n目的地：$destText\n狀態：$stateText"
         }
     }
 

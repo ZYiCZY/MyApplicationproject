@@ -71,11 +71,15 @@ class WakeStorageTest {
             }
             DatabaseHelper(context,filename).use { helper ->
                 val db=helper.writableDatabase
-                assertEquals(5,db.version)
+                assertEquals(6,db.version)
                 listOf("User","Event","Trip","TripLog").forEach { table ->
                     db.rawQuery("SELECT sentinel FROM $table WHERE id='keep'",null).use { c ->
                         assertTrue(c.moveToFirst());assertEquals("資料保留",c.getString(0))
                     }
+                }
+                // v6 新增的自動記錄欄位：舊紀錄預設為手動（0）
+                db.rawQuery("SELECT leftHomeAuto, parkedAuto FROM TripLog WHERE id='keep'",null).use { c ->
+                    assertTrue(c.moveToFirst());assertEquals(0,c.getInt(0));assertEquals(0,c.getInt(1))
                 }
                 db.rawQuery("SELECT count(*) FROM WakeAlarm",null).use { c -> assertTrue(c.moveToFirst());assertEquals(0,c.getInt(0)) }
                 WakeStore.schema(db) // Idempotent schema creation.

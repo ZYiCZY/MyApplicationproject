@@ -168,6 +168,30 @@ object TimeCalculator {
     }
 
     /**
+     * M3 定位圍欄用：昨天、今天、明天三次行程的（出門時間, 抵達期限）。
+     * 包含昨天與明天，是為了處理跨午夜的行程（例如 00:30 出門）。
+     */
+    fun getTripWindows(
+        trip: Trip,
+        logs: List<TripLog>,
+        now: Long = System.currentTimeMillis()
+    ): List<TripWindow> {
+        val tz = timeZone
+        val deadline = Calendar.getInstance(tz).apply { timeInMillis = trip.arrivalDeadline }
+        return (-1..1).map { dayOffset ->
+            val arrival = Calendar.getInstance(tz).apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, dayOffset)
+                set(Calendar.HOUR_OF_DAY, deadline.get(Calendar.HOUR_OF_DAY))
+                set(Calendar.MINUTE, deadline.get(Calendar.MINUTE))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            TripWindow(getEffectiveTripTimes(trip, logs, arrival).latestDepartureTime, arrival)
+        }
+    }
+
+    /**
      * 首頁倒數文字。介於今天出門與抵達之間顯示「已過出門時間」，不使用「遲到」等負面字眼。
      * 剩餘分鐘無條件進位，出門前不會顯示 0 分鐘。
      */

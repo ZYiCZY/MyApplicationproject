@@ -86,6 +86,8 @@ class WakeReceiver : BroadcastReceiver() {
                     WakeScheduler.restore(context,intent.action==Intent.ACTION_BOOT_COMPLETED)
                     // 行程的前一晚／出門提醒也要依新的時間、時區或權限重新排程
                     try { TripScheduler.rescheduleCurrentTrip(context) } catch(_: Exception) { }
+                    // M3：開機、更新 App 後重新註冊定位圍欄
+                    try { com.example.myapplicationproject.utils.GeofenceHelper.syncFromDb(context) } catch(_: Exception) { }
                 }
             } finally { pending.finish() }
         }
