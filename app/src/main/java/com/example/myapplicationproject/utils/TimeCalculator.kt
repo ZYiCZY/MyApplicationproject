@@ -168,6 +168,19 @@ object TimeCalculator {
     }
 
     /**
+     * 首頁倒數文字。介於今天出門與抵達之間顯示「已過出門時間」，不使用「遲到」等負面字眼。
+     * 剩餘分鐘無條件進位，出門前不會顯示 0 分鐘。
+     */
+    fun departureCountdownText(next: NextTripTimesResult, now: Long): String {
+        if (next.isBetweenDepartureAndArrival) return "已過出門時間"
+        val remainingMs = next.calcResult.latestDepartureTime - now
+        if (remainingMs <= 0) return "已過出門時間"
+        val mins = ((remainingMs + 59_999) / 60_000).toInt()
+        return if (mins >= 60) "距離出門還有 ${mins / 60} 小時 ${mins % 60} 分鐘"
+        else "距離出門還有 $mins 分鐘"
+    }
+
+    /**
      * 保持向下相容的兩段計算
      */
     fun calculateDepartureTime(meetingTime: Long, travelMins: Int, bufferMins: Int): Long {

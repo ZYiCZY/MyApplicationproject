@@ -54,6 +54,18 @@ class NextTripTimesTest {
         assertEquals(at(15, 8, 0), r.calcResult.latestDepartureTime)
     }
 
+    @Test fun countdown_minutesHoursAndNeutralWording() {
+        val t = trip(at(14, 8, 30))
+        fun text(now: Long) = TimeCalculator.departureCountdownText(
+            TimeCalculator.getNextTripTimes(t, emptyList(), now), now)
+        assertEquals("距離出門還有 25 分鐘", text(at(14, 7, 35)))
+        assertEquals("距離出門還有 1 分鐘", text(at(14, 7, 59) + 30_000)) // 剩 30 秒進位成 1 分鐘
+        assertEquals("距離出門還有 2 小時 0 分鐘", text(at(14, 6, 0)))
+        assertEquals("已過出門時間", text(at(14, 8, 10)))
+        // 抵達時間過後改倒數到明天，不會一直卡在「已過出門時間」
+        assertEquals("距離出門還有 10 小時 0 分鐘", text(at(14, 22, 0)))
+    }
+
     @Test fun staleSavedDate_stillUsesTodaysTime() {
         // 行程是三天前存的；資料庫裡的日期已過期，仍要算出「今天」的 08:00 出門
         val r = TimeCalculator.getNextTripTimes(trip(at(11, 8, 30)), emptyList(), at(14, 6, 0))

@@ -1,8 +1,10 @@
 package com.example.myapplicationproject
 
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +21,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.example.myapplicationproject.db.DatabaseHelper
@@ -45,6 +48,23 @@ class HomeFragment : Fragment() {
 
     private var selectedHour: Int = 8
     private var selectedMinute: Int = 0
+
+    // 重新整理行程時間顯示；畫面建立後才有值
+    private var refreshTripDisplay: (() -> Unit)? = null
+
+    /**
+     * 【動態註冊】timeTickReceiver
+     * 接收廣播：Intent.ACTION_TIME_TICK（系統每分鐘整點發出一次）
+     * 註冊方式：onResume 用 ContextCompat.registerReceiver 註冊，onPause 時 unregisterReceiver；
+     * 只有使用者正在看首頁時才接收，離開畫面就不再耗電，也不會造成記憶體洩漏。
+     * 用途：每分鐘更新「距離出門還有 N 分鐘」與起身／出門時間。（期末報告用）
+     */
+    private val timeTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_TIME_TICK) refreshTripDisplay?.invoke()
+        }
+    }
+    private var tickRegistered = false
 
     // 4階段打卡時間紀錄點
     private var logStartPrepTime: Long? = null
@@ -120,6 +140,13 @@ class HomeFragment : Fragment() {
                 true
             )
             timePicker.show()
+        }
+
+        refreshTripDisplay = {
+            updateTripDisplay(
+                tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
+                tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
+            )
         }
 
         // 載入資料庫現有行程
@@ -381,6 +408,32 @@ class HomeFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!tickRegistered) {
+            ContextCompat.registerReceiver(
+                requireContext(), timeTickReceiver,
+                IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            tickRegistered = true
+        }
+        // 回到首頁時立即更新一次，不必等下一分鐘
+        refreshTripDisplay?.invoke()
+    }
+
+    override fun onPause() {
+        if (tickRegistered) {
+            requireContext().unregisterReceiver(timeTickReceiver)
+            tickRegistered = false
+        }
+        super.onPause()
+    }
+
+    override fun onDestroyView() {
+        refreshTripDisplay = null
+        super.onDestroyView()
+    }
+
     private fun showExactAlarmPermissionDialog() {
         AlertDialog.Builder(requireContext())
             .setTitle("需要鬧鐘與提醒權限")
@@ -591,6 +644,13 @@ class HomeFragment : Fragment() {
         tvPrepTime.text = String.format(Locale.getDefault(), "起身時間: %s", timeFormat.format(Date(calc.startPrepTime)))
         tvLeaveTime.text = String.format(Locale.getDefault(), "出門時間: %s", timeFormat.format(Date(calc.latestDepartureTime)))
         tvEstimatedArrival.text = String.format(Locale.getDefault(), "預估抵達時間: %s", timeFormat.format(Date(calc.estimatedArrivalAtDestination)))
+
+        view?.findViewById<TextView>(R.id.tvCountdownToDeparture)?.let { tv ->
+            tv.visibility = View.VISIBLE
+            tv.text = TimeCalculator.departureCountdownText(nextTimes, now)
+            tv.setTextColor(ContextCompat.getColor(requireContext(),
+                if (nextTimes.isBetweenDepartureAndArrival) R.color.wake_muted else R.color.wake_primary))
+        }
 
         val rainExtra = if (trip.isRainyDay) " + 雨天${trip.rainBufferMins}m" else ""
         tvTimeBreakdown.text = String.format(

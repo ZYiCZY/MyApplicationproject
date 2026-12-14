@@ -190,6 +190,18 @@
                 android:textColor="@color/wake_ink"
                 android:layout_marginTop="6dp" />
 
+            <!-- 由動態註冊的 TIME_TICK 廣播每分鐘更新 -->
+            <TextView
+                android:id="@+id/tvCountdownToDeparture"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="距離出門還有 -- 分鐘"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/wake_primary"
+                android:visibility="gone"
+                android:layout_marginTop="8dp" />
+
             <TextView
                 android:id="@+id/tvLastActualDuration"
                 android:layout_width="wrap_content"
