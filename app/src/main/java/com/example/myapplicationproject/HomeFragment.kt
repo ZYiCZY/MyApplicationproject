@@ -355,7 +355,7 @@ class HomeFragment : Fragment() {
             val trip = currentTrip
             if (trip != null) {
                 val logs = dbHelper.getTripLogsByTripId(trip.id)
-                val calc = TimeCalculator.getEffectiveTripTimes(trip, logs)
+                val calc = TimeCalculator.getNextTripTimes(trip, logs).calcResult
                 val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
                 val arrivalText = sdf.format(Date(calc.estimatedArrivalAtDestination))
 
@@ -457,7 +457,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun calculateNextOccurrenceMillis(hour: Int, minute: Int): Long {
-        val tz = TimeZone.getTimeZone("Asia/Taipei")
+        val tz = TimeZone.getDefault()
         val now = Calendar.getInstance(tz)
         val target = Calendar.getInstance(tz).apply {
             set(Calendar.HOUR_OF_DAY, hour)
@@ -499,7 +499,7 @@ class HomeFragment : Fragment() {
             etTravelMins.setText(trip.travelMins.toString())
             etMustBringItems.setText(trip.mustBringItems)
 
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei")).apply {
+            val cal = Calendar.getInstance(TimeZone.getDefault()).apply {
                 timeInMillis = trip.arrivalDeadline
             }
             selectedHour = cal.get(Calendar.HOUR_OF_DAY)
@@ -568,16 +568,24 @@ class HomeFragment : Fragment() {
             tvPersonalizedLabel.visibility = View.GONE
         }
 
-        val calc = TimeCalculator.getEffectiveTripTimes(trip, tripLogs)
+        // 依「現在」算出下一次行程，不直接用資料庫裡的 arrivalDeadline（那是儲存當天的日期，隔天就過期）
+        val now = System.currentTimeMillis()
+        val nextTimes = TimeCalculator.getNextTripTimes(trip, tripLogs, now)
+        val calc = nextTimes.calcResult
 
-        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+        // 下一次行程不在今天時，連日期一起顯示，避免看起來像今天的時間
+        val nowCal = Calendar.getInstance()
+        val depCal = Calendar.getInstance().apply { timeInMillis = calc.latestDepartureTime }
+        val isToday = nowCal.get(Calendar.YEAR) == depCal.get(Calendar.YEAR) &&
+            nowCal.get(Calendar.DAY_OF_YEAR) == depCal.get(Calendar.DAY_OF_YEAR)
+        val timeFormat = SimpleDateFormat(if (isToday) "HH:mm" else "MM/dd HH:mm", Locale.getDefault())
 
         tvMeetingName.text = trip.destinationName
         tvMeetingLocation.text = String.format(
             Locale.getDefault(),
             "目的地: %s (抵達期限: %s)",
             trip.destinationName,
-            timeFormat.format(Date(trip.arrivalDeadline))
+            timeFormat.format(Date(nextTimes.targetArrivalMillis))
         )
 
         tvPrepTime.text = String.format(Locale.getDefault(), "起身時間: %s", timeFormat.format(Date(calc.startPrepTime)))

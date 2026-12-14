@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.myapplicationproject.MainActivity
+import com.example.myapplicationproject.utils.TripScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +50,15 @@ object WakeScheduler {
     }
 }
 
+/**
+ * 【靜態註冊】WakeReceiver（在 AndroidManifest.xml 註冊）
+ * 接收廣播：
+ * 1. ontime.WAKE：AlarmManager 到時間發出的好友叫醒鬧鐘 → 啟動前景響鈴服務 WakeService
+ * 2. BOOT_COMPLETED、MY_PACKAGE_REPLACED：開機或 App 更新後，重新排程鬧鐘
+ * 3. TIME_SET、TIMEZONE_CHANGED：使用者改了手機時間或時區，重新計算並排程
+ * 4. SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED：「鬧鐘與提醒」權限被開啟，改用精確時間重排
+ * 第 2～4 類同時重排好友鬧鐘與行程的前一晚／出門提醒，使用者不必再回 App 按儲存。（期末報告用）
+ */
 class WakeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -74,6 +84,8 @@ class WakeReceiver : BroadcastReceiver() {
                     Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)) {
                     // Boot never starts a media service: only future accepted alarms are restored.
                     WakeScheduler.restore(context,intent.action==Intent.ACTION_BOOT_COMPLETED)
+                    // 行程的前一晚／出門提醒也要依新的時間、時區或權限重新排程
+                    try { TripScheduler.rescheduleCurrentTrip(context) } catch(_: Exception) { }
                 }
             } finally { pending.finish() }
         }

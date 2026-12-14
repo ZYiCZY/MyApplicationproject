@@ -24,37 +24,26 @@ object TripScheduler {
         }
     }
 
+    /**
+     * 讀出目前行程並重新排程提醒。開啟 App、開機、改時間／時區、鬧鐘權限開啟時呼叫。
+     * 會存取資料庫，請在背景執行緒呼叫。
+     */
+    fun rescheduleCurrentTrip(context: Context) {
+        val trip = DatabaseHelper(context).getTrips().firstOrNull() ?: return
+        scheduleTripReminders(context, trip)
+    }
+
     fun scheduleTripReminders(context: Context, trip: Trip) {
         val dbHelper = DatabaseHelper(context)
         val logs = dbHelper.getTripLogsByTripId(trip.id)
-
-        val tz = TimeZone.getTimeZone("Asia/Taipei")
         val now = System.currentTimeMillis()
 
-        val calDeadline = Calendar.getInstance(tz).apply {
-            timeInMillis = trip.arrivalDeadline
+        // 與首頁顯示共用同一套算法：以「出門時間」為基準，今天的出門時間已過就排明天
+        val nextTimes = TimeCalculator.getNextTripTimes(trip, logs, now)
+        val targetArrivalCal = Calendar.getInstance(TimeZone.getDefault()).apply {
+            timeInMillis = nextTimes.targetArrivalMillis
         }
-        val hour = calDeadline.get(Calendar.HOUR_OF_DAY)
-        val minute = calDeadline.get(Calendar.MINUTE)
-
-        // 計算當天對應的抵達時間
-        val targetArrivalCal = Calendar.getInstance(tz).apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        // 計算當天的出門時間
-        var calc = TimeCalculator.getEffectiveTripTimes(trip, logs, targetArrivalCal.timeInMillis)
-
-        // 若當前的出門時間已過，自動換算為明天的抵達時間與出門時間
-        if (now >= calc.latestDepartureTime) {
-            targetArrivalCal.add(Calendar.DAY_OF_YEAR, 1)
-            calc = TimeCalculator.getEffectiveTripTimes(trip, logs, targetArrivalCal.timeInMillis)
-        }
-
-        val departureTime = calc.latestDepartureTime
+        val departureTime = nextTimes.calcResult.latestDepartureTime
 
         // 計算該次行程前一天的 21:00 提醒時間
         val eveningCal = (targetArrivalCal.clone() as Calendar).apply {

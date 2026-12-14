@@ -27,13 +27,19 @@ data class EffectiveTimeValues(
     val sampleCount: Int
 )
 
+data class NextTripTimesResult(
+    val targetArrivalMillis: Long, // 下一次的抵達期限
+    val calcResult: CalculationResult, // 下一次的起身／出門／預估抵達時間
+    val isBetweenDepartureAndArrival: Boolean // 現在是否介於今天出門時間與抵達時間之間
+)
+
 /**
  * 準時出門助手 - 時間計算與個人化數據分析工具
- * 時區：Asia/Taipei，支援跨午夜處理
+ * 時區：跟隨手機目前的時區設定（每次計算時重新讀取），支援跨午夜處理
  */
 object TimeCalculator {
 
-    private val timeZone = TimeZone.getTimeZone("Asia/Taipei")
+    private val timeZone: TimeZone get() = TimeZone.getDefault()
 
     /**
      * 核心時間計算公式：
@@ -123,6 +129,41 @@ object TimeCalculator {
             bufferMins = trip.bufferMins,
             rainBufferMins = trip.rainBufferMins,
             isRainyDay = trip.isRainyDay
+        )
+    }
+
+    /**
+     * 共用算式：依「現在」算出下一次行程的抵達、出門、起身時間。
+     * 首頁顯示、倒數與提醒排程都呼叫這個函式，避免資料庫裡舊的 arrivalDeadline 隔天過期。
+     * - 現在介於今天的出門時間與抵達時間之間 → isBetweenDepartureAndArrival = true，下一次改算明天
+     * - 今天的抵達時間已過 → 下一次改算明天
+     * - 其他 → 下一次就是今天
+     */
+    fun getNextTripTimes(
+        trip: Trip,
+        logs: List<TripLog>,
+        now: Long = System.currentTimeMillis()
+    ): NextTripTimesResult {
+        val tz = timeZone
+        val deadline = Calendar.getInstance(tz).apply { timeInMillis = trip.arrivalDeadline }
+        val todayArrival = Calendar.getInstance(tz).apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, deadline.get(Calendar.HOUR_OF_DAY))
+            set(Calendar.MINUTE, deadline.get(Calendar.MINUTE))
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayCalc = getEffectiveTripTimes(trip, logs, todayArrival.timeInMillis)
+        val isBetween = now >= todayCalc.latestDepartureTime && now < todayArrival.timeInMillis
+
+        if (now < todayCalc.latestDepartureTime) {
+            return NextTripTimesResult(todayArrival.timeInMillis, todayCalc, false)
+        }
+        val tomorrowArrival = (todayArrival.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+        return NextTripTimesResult(
+            targetArrivalMillis = tomorrowArrival.timeInMillis,
+            calcResult = getEffectiveTripTimes(trip, logs, tomorrowArrival.timeInMillis),
+            isBetweenDepartureAndArrival = isBetween
         )
     }
 

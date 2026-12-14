@@ -19,7 +19,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
+import androidx.lifecycle.lifecycleScope
+import com.example.myapplicationproject.utils.TripScheduler
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 // 【準時出門助手】主 Activity - 承載三大主分頁 (今天、紀錄、設定)
 class MainActivity : AppCompatActivity() {
@@ -41,6 +45,12 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         WakeService.channels(this)
+
+        // 每次開啟 App 都重排行程提醒：從 Android Studio 重新安裝或強制停止 App 會清掉所有鬧鐘
+        val appContext = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            try { TripScheduler.rescheduleCurrentTrip(appContext) } catch (_: Exception) { }
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
