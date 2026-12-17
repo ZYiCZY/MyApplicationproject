@@ -154,6 +154,26 @@
                 android:text="在目的地時按：把目前位置設為目的地"
                 android:textSize="13sp"
                 android:backgroundTint="@color/wake_primary" />
+
+            <Button
+                android:id="@+id/btnPickHomeOnMap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="4dp"
+                android:text="在地圖上選住處"
+                android:textSize="14sp"
+                android:backgroundTint="@color/wake_primary" />
+
+            <Button
+                android:id="@+id/btnPickDestinationOnMap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="4dp"
+                android:text="在地圖上選目的地"
+                android:textSize="14sp"
+                android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
 
         <!-- 系統通知與勿擾模式檢查 -->

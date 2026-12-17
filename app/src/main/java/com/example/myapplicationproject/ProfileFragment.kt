@@ -82,6 +82,10 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        parentFragmentManager.setFragmentResultListener("map_pick_saved", viewLifecycleOwner) { _, _ ->
+            renderGeofenceStatus()
+        }
+
         viewModel = ViewModelProvider(this)[ProfileViewModel::class.java]
 
         val tvNickname = view.findViewById<TextView>(R.id.tvNickname)
@@ -336,6 +340,14 @@ class ProfileFragment : Fragment() {
                     }
                 }
             }
+        }
+
+        view.findViewById<Button>(R.id.btnPickHomeOnMap).setOnClickListener {
+            (activity as? MainActivity)?.openDetailFragment(MapPickFragment.newInstance(MapPickFragment.MODE_HOME))
+        }
+
+        view.findViewById<Button>(R.id.btnPickDestinationOnMap).setOnClickListener {
+            (activity as? MainActivity)?.openDetailFragment(MapPickFragment.newInstance(MapPickFragment.MODE_DESTINATION))
         }
 
         // 缺少「一律允許」時，點狀態文字前往 App 設定頁
