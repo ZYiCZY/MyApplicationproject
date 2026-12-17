@@ -29,6 +29,9 @@ import com.example.myapplicationproject.db.DatabaseHelper
 import com.example.myapplicationproject.models.Trip
 import com.example.myapplicationproject.models.TripLog
 import com.example.myapplicationproject.utils.CheckInStore
+import com.example.myapplicationproject.utils.EtaAudience
+import com.example.myapplicationproject.utils.EtaRules
+import com.example.myapplicationproject.utils.EtaShareStore
 import com.example.myapplicationproject.utils.GeofenceHelper
 import com.example.myapplicationproject.utils.TimeCalculator
 import com.example.myapplicationproject.utils.TripScheduler
@@ -68,6 +71,9 @@ class HomeFragment : Fragment() {
         }
     }
     private var tickRegistered = false
+
+    // S1：重新計算「預計會晚到」卡片；畫面建立後才有值
+    private var refreshLateCard: (() -> Unit)? = null
 
     // 依 CheckInStore 重畫四個打卡按鈕；畫面建立後才有值
     private var renderCheckIn: (() -> Unit)? = null
@@ -122,6 +128,10 @@ class HomeFragment : Fragment() {
         val btnStep4Arrive = view.findViewById<Button>(R.id.btnStep4Arrive)
 
         val btnShareEta = view.findViewById<Button>(R.id.btnShareEta)
+        val layoutLateCard = view.findViewById<View>(R.id.layoutLateCard)
+        val tvLateTitle = view.findViewById<TextView>(R.id.tvLateTitle)
+        val tvLateHint = view.findViewById<TextView>(R.id.tvLateHint)
+        val layoutLateShareButtons = view.findViewById<View>(R.id.layoutLateShareButtons)
         val btnRouteSetting = view.findViewById<Button>(R.id.btnRouteSetting)
         btnRouteSetting.visibility = View.GONE
 
@@ -147,12 +157,19 @@ class HomeFragment : Fragment() {
             timePicker.show()
         }
 
+        refreshLateCard = { updateLateCard(layoutLateCard, tvLateTitle, tvLateHint, layoutLateShareButtons) }
         refreshTripDisplay = {
             updateTripDisplay(
                 tvMeetingName, tvMeetingLocation, tvPersonalizedLabel, tvPrepTime,
                 tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
             )
+            refreshLateCard?.invoke()
         }
+
+        // S1：會晚到時，一鍵選擇要告知的對象（預覽、可修改，確認後才開啟分享）
+        view.findViewById<Button>(R.id.btnLateTeacher).setOnClickListener { showEtaShareDialog(EtaAudience.TEACHER) }
+        view.findViewById<Button>(R.id.btnLateWork).setOnClickListener { showEtaShareDialog(EtaAudience.WORK) }
+        view.findViewById<Button>(R.id.btnLateFriend).setOnClickListener { showEtaShareDialog(EtaAudience.FRIEND) }
 
         // 載入資料庫現有行程
         loadTripData(
@@ -231,6 +248,8 @@ class HomeFragment : Fragment() {
                         tvLeaveTime, tvEstimatedArrival, tvLastActualDuration, tvTimeBreakdown
                     )
 
+                    refreshLateCard?.invoke()
+
                     // 檢查精確鬧鐘權限
                     if (!TripScheduler.canScheduleExactAlarms(requireContext())) {
                         showExactAlarmPermissionDialog()
@@ -263,7 +282,11 @@ class HomeFragment : Fragment() {
 
         // 2. 4階段實際耗時打卡紀錄 (嚴格驗證，不可造假)
         // 進度存在 CheckInStore（手機裡）：App 被關掉不會遺失，定位圍欄 (M3) 在背景自動記錄的時間也會顯示在這裡
-        renderCheckIn = { renderCheckInButtons(btnStep1Prep, btnStep2Leave, btnStep3Park, btnStep4Arrive) }
+        renderCheckIn = {
+            renderCheckInButtons(btnStep1Prep, btnStep2Leave, btnStep3Park, btnStep4Arrive)
+            // 打卡（含背景自動記錄）會改變預計抵達時間
+            refreshLateCard?.invoke()
+        }
 
         btnStep1Prep.setOnClickListener {
             val trip = currentTrip
@@ -408,35 +431,8 @@ class HomeFragment : Fragment() {
             )
         }
 
-        // 3. 預計抵達訊息分享
-        btnShareEta.setOnClickListener {
-            val trip = currentTrip
-            if (trip != null) {
-                val logs = dbHelper.getTripLogsByTripId(trip.id)
-                val calc = TimeCalculator.getNextTripTimes(trip, logs).calcResult
-                val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-                val arrivalText = sdf.format(Date(calc.estimatedArrivalAtDestination))
-
-                val shareMsg = "【準時出門助手】我已準備出發前往「${trip.destinationName}」，預估將於 $arrivalText 抵達！"
-
-                AlertDialog.Builder(requireContext())
-                    .setTitle("預覽預計抵達訊息")
-                    .setMessage("訊息內容：\n$shareMsg\n\n確認後將開啟系統分享介面傳送給公司、老師或朋友。")
-                    .setPositiveButton("分享訊息") { _, _ ->
-                        val sendIntent = Intent().apply {
-                            action = Intent.ACTION_SEND
-                            putExtra(Intent.EXTRA_TEXT, shareMsg)
-                            type = "text/plain"
-                        }
-                        val shareIntent = Intent.createChooser(sendIntent, "選擇分享應用程式 (LINE/簡訊)")
-                        startActivity(shareIntent)
-                    }
-                    .setNegativeButton("取消", null)
-                    .show()
-            } else {
-                Toast.makeText(requireContext(), "請先設定行程", Toast.LENGTH_SHORT).show()
-            }
-        }
+        // 3. 預計抵達訊息分享：先選對象，預覽並可修改，確認後才開啟系統分享
+        btnShareEta.setOnClickListener { showEtaShareDialog(null) }
     }
 
     override fun onResume() {
@@ -466,6 +462,7 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         refreshTripDisplay = null
         renderCheckIn = null
+        refreshLateCard = null
         super.onDestroyView()
     }
 
@@ -523,6 +520,114 @@ class HomeFragment : Fragment() {
             cb1.text = "無前一晚必帶物品"
             cb2.visibility = View.GONE
             cb3.visibility = View.GONE
+        }
+    }
+
+    private fun hhmm(millis: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+
+    /**
+     * S1：依目前打卡進度算預計抵達時間；會晚到才顯示卡片。
+     * 已告知對方後隱藏按鈕，除非又晚了 5 分鐘以上。資料庫讀取在 IO 執行緒。
+     */
+    private fun updateLateCard(card: View, title: TextView, hint: TextView, buttons: View) {
+        val trip = currentTrip
+        if (trip == null) {
+            card.visibility = View.GONE
+            return
+        }
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val now = System.currentTimeMillis()
+            val estimate = withContext(Dispatchers.IO) {
+                val logs = DatabaseHelper(appContext).getTripLogsByTripId(trip.id)
+                EtaRules.currentEstimate(trip, logs, CheckInStore.load(appContext, now), now)
+            }
+            if (estimate == null || estimate.lateMinutes <= 0) {
+                card.visibility = View.GONE
+                return@launch
+            }
+            val shared = EtaShareStore.lastSharedEta(appContext, estimate.deadlineMillis)
+            val etaText = hhmm(estimate.etaMillis)
+            card.visibility = View.VISIBLE
+            if (EtaRules.shouldOfferShare(estimate, shared)) {
+                title.text = if (shared == null) {
+                    "預計 $etaText 到，比約定晚 ${estimate.lateMinutes} 分鐘"
+                } else {
+                    "比剛才說的又晚了 ${(estimate.etaMillis - shared) / 60000} 分鐘：預計 $etaText 到"
+                }
+                hint.text = "要先跟對方說一聲嗎？會先讓你看過訊息，確認後才傳送。"
+                buttons.visibility = View.VISIBLE
+            } else {
+                title.text = "預計 $etaText 到，比約定晚 ${estimate.lateMinutes} 分鐘"
+                hint.text = "已告知對方 ${hhmm(shared ?: estimate.etaMillis)} 到。如果又晚 5 分鐘以上會再提醒你。"
+                buttons.visibility = View.GONE
+            }
+        }
+    }
+
+    /**
+     * 預計抵達訊息：audience 為 null 時先選對象。
+     * 訊息可修改；按確認才開啟系統分享（不會自動傳送），並記下已告知的時間。
+     */
+    private fun showEtaShareDialog(audience: EtaAudience?) {
+        val trip = currentTrip
+        if (trip == null) {
+            Toast.makeText(requireContext(), "請先設定行程", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (audience == null) {
+            val audiences = EtaAudience.values()
+            AlertDialog.Builder(requireContext())
+                .setTitle("要傳給誰？")
+                .setItems(audiences.map { it.label }.toTypedArray()) { _, which -> showEtaShareDialog(audiences[which]) }
+                .setNegativeButton("取消", null)
+                .show()
+            return
+        }
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val now = System.currentTimeMillis()
+            val (estimate, nextArrival) = withContext(Dispatchers.IO) {
+                val logs = DatabaseHelper(appContext).getTripLogsByTripId(trip.id)
+                Pair(
+                    EtaRules.currentEstimate(trip, logs, CheckInStore.load(appContext, now), now),
+                    TimeCalculator.getNextTripTimes(trip, logs, now).calcResult.estimatedArrivalAtDestination
+                )
+            }
+            if (!isAdded) return@launch
+            // 行程時段內用目前進度算；時段外（例如前一晚）用下一次行程的預估時間
+            val etaMillis = estimate?.etaMillis ?: nextArrival
+            val sameDay = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).let { it.format(Date(etaMillis)) == it.format(Date(now)) }
+            val etaText = if (sameDay) hhmm(etaMillis) else SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(etaMillis))
+            val message = EtaRules.message(audience, etaText, estimate?.lateMinutes ?: 0, trip.destinationName)
+
+            val input = EditText(requireContext()).apply {
+                setText(message)
+                textSize = 16f
+                minLines = 3
+            }
+            val container = android.widget.FrameLayout(requireContext()).apply {
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, 0)
+                addView(input)
+            }
+            AlertDialog.Builder(requireContext())
+                .setTitle("傳給${audience.label}的訊息")
+                .setMessage("可以先修改內容。按「確認，選擇傳送 App」才會開啟分享，不會自動傳出。")
+                .setView(container)
+                .setPositiveButton("確認，選擇傳送 App") { _, _ ->
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, input.text.toString())
+                        type = "text/plain"
+                    }
+                    startActivity(Intent.createChooser(sendIntent, "選擇傳送方式（LINE、簡訊…）"))
+                    if (estimate != null) {
+                        EtaShareStore.markShared(appContext, estimate.deadlineMillis, estimate.etaMillis)
+                        refreshLateCard?.invoke()
+                    }
+                }
+                .setNegativeButton("取消", null)
+                .show()
         }
     }
 
