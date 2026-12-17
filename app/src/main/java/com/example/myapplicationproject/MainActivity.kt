@@ -92,12 +92,15 @@ class MainActivity : AppCompatActivity() {
                 closeDetailFragment()
             }
 
-            when (item.itemId) {
-                R.id.nav_home -> viewPager.currentItem = 0
-                R.id.nav_wake -> viewPager.currentItem = 1
-                R.id.nav_records -> viewPager.currentItem = 2
-                R.id.nav_profile -> viewPager.currentItem = 3
+            // 點底部分頁直接切換、不播滑動動畫：反應較快，也避免連續點擊時停在中途的分頁
+            val target = when (item.itemId) {
+                R.id.nav_home -> 0
+                R.id.nav_wake -> 1
+                R.id.nav_records -> 2
+                R.id.nav_profile -> 3
+                else -> viewPager.currentItem
             }
+            viewPager.setCurrentItem(target, false)
             true
         }
 
