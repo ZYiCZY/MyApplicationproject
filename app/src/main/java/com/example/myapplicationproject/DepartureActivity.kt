@@ -66,6 +66,14 @@ class DepartureActivity : AppCompatActivity() {
             if (status == TextToSpeech.SUCCESS) {
                 val result = tts?.setLanguage(Locale.TAIWAN)
                 ttsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+                if (!ttsReady) {
+                    // 手機沒有中文語音時只顯示文字，並告訴使用者去哪裡下載（不自動下載）
+                    android.widget.Toast.makeText(
+                        this,
+                        "這支手機沒有中文語音，只顯示文字。可到 設定 → 系統 → 語言 → 文字轉語音 下載「中文（台灣）」",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
                 speakIfReady()
             }
             // 初始化失敗就只顯示文字，不影響畫面
