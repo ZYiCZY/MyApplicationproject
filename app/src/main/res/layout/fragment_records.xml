@@ -41,7 +41,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="分析過去 5 次紀錄（中位數）：建議準備 22m、交通 9m、停車步行 12m"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:layout_marginTop="4dp" />
 
         <Button

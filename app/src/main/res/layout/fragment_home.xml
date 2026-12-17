@@ -84,7 +84,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="選擇抵達時間"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:backgroundTint="@color/wake_primary" />
 
                 <TextView
@@ -156,7 +156,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="依你最近 N 次的實際紀錄"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textColor="@color/wake_ink"
                 android:textStyle="bold"
                 android:visibility="gone"
@@ -218,7 +218,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="時間拆解: 準備 20m | 路上 15m | 最後一哩 10m | 緩衝 5m"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textColor="@color/wake_ink"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
@@ -380,7 +380,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="1. 開始準備"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:backgroundTint="@color/wake_primary" />
 
             <Button
@@ -389,7 +389,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="2. 我出門了"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:layout_marginStart="4dp"
                 android:backgroundTint="@color/wake_primary" />
         </LinearLayout>
@@ -406,7 +406,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="3. 已停車下車"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:backgroundTint="@color/wake_primary" />
 
             <Button
@@ -415,7 +415,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="4. 到達目的地"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:layout_marginStart="4dp"
                 android:backgroundTint="@color/wake_primary" />
         </LinearLayout>

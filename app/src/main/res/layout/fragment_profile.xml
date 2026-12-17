@@ -132,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="離開住處自動記為「出門」，到目的地附近自動記為「停車」。只在行程前後的時段記錄；座標只存在這支手機，不會上傳。走到教室後仍要手動按「到達」。"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textColor="@color/wake_muted" />
 
             <Button
@@ -142,7 +142,7 @@
                 android:minHeight="48dp"
                 android:layout_marginTop="8dp"
                 android:text="在家時按：把目前位置設為住處"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:backgroundTint="@color/wake_primary" />
 
             <Button
@@ -152,7 +152,7 @@
                 android:minHeight="48dp"
                 android:layout_marginTop="4dp"
                 android:text="在目的地時按：把目前位置設為目的地"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:backgroundTint="@color/wake_primary" />
 
             <Button
@@ -198,7 +198,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="系統通知權限: 已開啟 | 勿擾模式: 未開啟"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:layout_marginTop="4dp" />
 
             <LinearLayout
@@ -213,7 +213,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="測試通知與震動"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:backgroundTint="@color/wake_primary" />
 
                 <Button
@@ -222,7 +222,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="開啟系統設定"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:layout_marginStart="4dp"
                     android:backgroundTint="@color/wake_primary" />
             </LinearLayout>
@@ -232,7 +232,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="測試：1 分鐘後發送前一晚提醒"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:layout_marginTop="8dp"
                 android:backgroundTint="@color/wake_primary" />
 
@@ -242,7 +242,7 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="測試：1 分鐘後顯示「現在起身」畫面"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:layout_marginTop="8dp"
                 android:backgroundTint="@color/wake_primary" />
 
